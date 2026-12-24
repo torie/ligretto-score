@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Ligretto score keeper</title>
+<meta name="description" content="Score keeper for the card game Ligretto. Works offline; scores stay on your device.">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
+<meta name="apple-mobile-web-app-title" content="Ligretto">
+<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)"><meta name="theme-color" content="#15131a" media="(prefers-color-scheme: dark)">
+<style>
+@font-face{font-family:"Lilita One";src:url(lilita.woff2) format("woff2");font-display:swap}
+@font-face{font-family:Figtree;src:url(figtree.woff2) format("woff2");font-weight:300 900;font-display:swap}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15131a);--ink:light-dark(#17131f,#f6f3fa);--soft:light-dark(#f0edf3,#26232e);--dim:light-dark(#5d5768,#b3adbf);--line:light-dark(#d8d3de,#3d3947);--warn:light-dark(#b3121d,#ff8f8a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Figtree,system-ui,sans-serif;overflow-x:clip;-webkit-text-size-adjust:100%}
+main,#top{display:block;max-width:720px;margin:auto;padding:0 max(16px,env(safe-area-inset-right,0px)) 0 max(16px,env(safe-area-inset-left,0px))}
+#top{display:flex;align-items:center;gap:8px;padding-top:calc(12px + env(safe-area-inset-top,0px));padding-bottom:12px}
+h1,h2,.n{font-family:"Lilita One",Figtree,sans-serif;font-weight:400;line-height:1.05;margin:0}
+h1{font-size:26px;flex:1}h2{font-size:32px;margin:8px 0 4px}h3{font-size:18px;margin:28px 0 8px}
+p{margin:0 0 14px;color:var(--dim)}
+button,input{font:inherit;color:inherit;touch-action:manipulation}
+button{min-height:44px;border:0;border-radius:12px;background:var(--soft);padding:0 14px;font-weight:600;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:3px solid #2f8cff;outline-offset:2px}
+input{height:48px;width:100%;border:2px solid var(--line);border-radius:12px;background:var(--bg);padding:0 12px}
+.go{background:var(--ink);color:var(--bg);font-size:18px;font-weight:700;min-height:56px;flex:1}
+.bar{position:sticky;bottom:0;display:flex;gap:8px;background:var(--bg);padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px));margin-top:20px}
+.row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
+.sw{width:32px;height:44px;border-radius:7px;flex:none}
+.x{width:44px;padding:0;flex:none;font-size:20px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chips button{min-width:60px}.chips [aria-pressed=true]{background:var(--ink);color:var(--bg)}.chips input{width:110px;height:44px}
+.err{color:var(--warn);font-weight:600;min-height:1.45em;margin:8px 0 0}
+#toast{position:fixed;left:16px;right:16px;bottom:96px;max-width:440px;margin:auto;background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:8px;z-index:5}
+#toast[hidden]{display:none}#toast span{flex:1}#toast button{background:#ffd02e;color:#17131f}
+.lane{position:relative;overflow:hidden;border-radius:14px;color:#17131f;height:76px;display:flex;align-items:center;gap:10px;padding:0 14px;margin-bottom:8px;background:color-mix(in srgb,var(--c) 30%,#fff)}
+.lane i{position:absolute;inset:0 auto 0 0;background:var(--c);transition:width .5s}
+.lane>*:not(i){position:relative}
+.lane .who{flex:1;font-weight:700;font-size:18px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lane small{display:block;font-size:14px;font-weight:600}
+.lane .n{font-size:44px}
+.many .lane{height:60px}.many .lane .n{font-size:34px}
+.win{background:#ffd02e;color:#17131f;border-radius:16px;padding:20px;margin-bottom:14px}.win h2{margin:0 0 4px;font-size:38px;overflow-wrap:anywhere}.win p{margin:0;color:#17131f}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}
+th,td{padding:0 8px;height:44px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}th{font-size:14px}
+th span{display:inline-block;max-width:80px;overflow:hidden;text-overflow:ellipsis;vertical-align:middle;border-bottom:4px solid var(--c)}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+td button{padding:0 10px;min-height:36px;font-size:14px;white-space:nowrap}
+.ent{padding:12px 0;border-top:1px solid var(--line)}
+.ent header{display:flex;align-items:center;gap:10px;margin-bottom:8px;font-weight:700;font-size:18px}.ent header b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ent header .n{font-size:28px}.ent .sw{width:22px;height:30px;border-radius:5px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.two label{font-size:14px;color:var(--dim);display:block;margin-bottom:4px}
+.st{display:flex;background:var(--soft);border-radius:12px}.st button{width:44px;padding:0;flex:none;font-size:22px;background:none}
+.st input{border:0;background:none;text-align:center;padding:0;height:48px;font-weight:700;font-size:20px;border-radius:6px}
+dialog{border:0;border-radius:18px;background:var(--bg);color:var(--ink);padding:20px;width:min(360px,calc(100vw - 32px))}dialog::backdrop{background:#0009}dialog h2{font-size:26px;margin:0 0 8px}dialog .row{margin:0}dialog button{flex:1}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<header id="top"><h1>Ligretto</h1><button id="menu" hidden>Players and target</button></header>
+<main id="app"></main>
+<div id="toast" role="status" hidden><span></span><button data-a="undo">Undo</button></div>
+<dialog id="dlg"><h2></h2><p></p><div class="row"><button value="no">Cancel</button><button class="go" value="yes"></button></div></dialog>
+<script>
+{
+const COL=['#ff6a5a','#ffd02e','#55adff','#4ed07e','#ff9a3d','#c08bff','#ff8cc3','#3fd3cf','#b9dd3a','#d9ab7c','#9fb0ff','#b8b4c0'];
+const KEY='ligretto-v1',$=i=>document.getElementById(i),app=$('app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const uid=()=>Math.random().toString(36).slice(2,9),copy=o=>JSON.parse(JSON.stringify(o));
+const fmt=n=>n<0?'\u2212'+-n:''+n,plus=n=>n>0?'+'+n:fmt(n);
+const blank=()=>({at:0,on:false,target:99,players:[0,1].map(c=>({id:uid(),name:'',c})),rounds:[],log:[]});
+const load=()=>{try{const s=JSON.parse(localStorage.getItem(KEY));return s&&s.players?s:null}catch{return null}};
+let S=load()||blank(),view=S.on?'board':'setup',draft=null,form=null,prev=null,tt,err='';
+
+const pts=e=>e?e.m-2*e.l:null;
+const total=p=>S.rounds.reduce((t,r)=>t+(pts(r.s[p.id])??0),0);
+const nm=(p,i)=>p.name.trim()||'Player '+(i+1);
+const ranked=()=>S.players.map((p,i)=>({p,name:nm(p,i),t:total(p)})).sort((a,b)=>b.t-a.t);
+const result=()=>{const r=ranked();if(!S.on||!r.length||r[0].t<S.target)return null;return{top:r.filter(x=>x.t===r[0].t),t:r[0].t}};
+
+function commit(next,msg){prev=copy(S);S=next;S.at=Math.max(Date.now(),prev.at+1);store();if(msg)toast(msg)}
+function store(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch{toast('Could not save on this device')}}
+const keep=()=>{try{sessionStorage.setItem(KEY,JSON.stringify({view,draft,form}))}catch{}};
+function toast(m){const t=$('toast');t.firstElementChild.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,7000)}
+function ask(h,p,ok,fn){const d=$('dlg');d.querySelector('h2').textContent=h;d.querySelector('p').textContent=p;d.querySelector('.go').textContent=ok;d.returnValue='no';d.onclose=()=>d.returnValue==='yes'&&fn();d.showModal()}
+
+function openSetup(){form={target:S.target,players:copy(S.players)};view='setup'}
+function openRound(id){const r=S.rounds.find(r=>r.id===id);draft={id:r?id:null,s:{}};
+  S.players.forEach(p=>{const e=r&&r.s[p.id];draft.s[p.id]={m:e?e.m:'',l:e?e.l:''}});view='round'}
+
+function setup(){
+  if(!form)openSetup();const F=form,wins={};
+  S.log.forEach(g=>g.win.forEach(w=>wins[w]=(wins[w]||0)+1));const w=Object.entries(wins).sort((a,b)=>b[1]-a[1]);
+  return `<h2>${S.on?'Players and target':'Who is playing?'}</h2>
+  <p>${S.on?'Scores stay as they are. New players start at 0.':'2 to 12 players.'}</p>
+  ${F.players.map((p,i)=>`<div class="row"><span class="sw" style="background:${COL[p.c]}"></span><input id="p-${p.id}" data-p="${i}" value="${esc(p.name)}" placeholder="Player ${i+1}" aria-label="Name of player ${i+1}" maxlength="24" autocomplete="off" autocapitalize="words" enterkeyhint="next">${F.players.length>2?`<button class="x" data-a="rm" data-i="${i}" aria-label="Remove ${esc(nm(p,i))}">×</button>`:''}</div>`).join('')}
+  ${F.players.length<12?'<button data-a="add">Add player</button>':''}
+  <h3 id="tl">Points to win</h3><div class="chips" role="group" aria-labelledby="tl">${[50,99,150].map(n=>`<button data-a="target" data-n="${n}" aria-pressed="${F.target==n}">${n}</button>`).join('')}
+  <input id="target" type="text" inputmode="numeric" maxlength="4" value="${esc(F.target)}" aria-label="Custom target"></div>
+  <p class="err" id="err" role="alert">${esc(err)}</p>
+  ${!S.on&&w.length?`<h3>Games won</h3><table>${w.map(([n,c])=>`<tr><td>${esc(n)}</td><td>${c}</td></tr>`).join('')}</table>`:''}
+  <div class="bar">${S.on?'<button data-a="back">Cancel</button><button class="go" data-a="saveSetup">Save</button>':'<button class="go" data-a="start">Start game</button>'}</div>
+  ${S.on?'<button data-a="end">End this game</button>':''}`}
+
+function board(){
+  const R=ranked(),res=result(),last=S.rounds[S.rounds.length-1],one=res&&res.top.length===1;
+  return `${one?`<div class="win"><h2>${esc(res.top[0].name)} wins</h2><p>${res.t} points after ${S.rounds.length} round${S.rounds.length>1?'s':''}</p></div>`
+   :res?`<div class="win"><h2>Tied at ${res.t}</h2><p>Play one more round to decide it.</p></div>`
+   :`<h2>First to ${S.target}</h2><p>${S.rounds.length?'After round '+S.rounds.length:'Play a round, then enter everyone’s cards.'}</p>`}
+  <div class="${R.length>5?'many':''}">${R.map(x=>{const d=last&&pts(last.s[x.p.id]);return `<div class="lane" style="--c:${COL[x.p.c]}"><i style="width:${Math.max(0,Math.min(100,x.t/S.target*100))}%"></i><div class="who">${esc(x.name)}<small>${x.t>=S.target?'Target reached':S.target-x.t+' to go'}${d!=null?', last round '+plus(d):''}</small></div><div class="n">${fmt(x.t)}</div></div>`}).join('')}</div>
+  <div class="bar">${one?'<button data-a="round">Play on</button><button class="go" data-a="rematch">New game</button>':'<button class="go" data-a="round">Enter round '+(S.rounds.length+1)+'</button>'}</div>
+  ${S.rounds.length?`<h3>Rounds</h3><div class="scroll"><table><thead><tr><th>Round</th>${S.players.map((p,i)=>`<th><span style="--c:${COL[p.c]}">${esc(nm(p,i))}</span></th>`).join('')}</tr></thead><tbody>${S.rounds.map((r,i)=>`<tr><td><button data-a="edit" data-id="${r.id}" aria-label="Edit round ${i+1}">${i+1} Edit</button></td>${S.players.map(p=>{const v=pts(r.s[p.id]);return `<td>${v==null?'–':fmt(v)}</td>`}).join('')}</tr>`).reverse().join('')}</tbody></table></div>`:''}`}
+
+const val=e=>pts({m:+e.m||0,l:+e.l||0});
+function round(){
+  const i=draft.id?S.rounds.findIndex(r=>r.id===draft.id):S.rounds.length;
+  const st=(p,k,t,n)=>`<div><label for="${k}-${p.id}">${t}</label><div class="st"><button data-a="step" data-p="${p.id}" data-k="${k}" data-d="-1" aria-label="One fewer, ${esc(n)}">−</button><input id="${k}-${p.id}" data-e="${p.id}" data-k="${k}" type="text" inputmode="numeric" maxlength="2" placeholder="0" value="${draft.s[p.id][k]}"><button data-a="step" data-p="${p.id}" data-k="${k}" data-d="1" aria-label="One more, ${esc(n)}">+</button></div></div>`;
+  return `<h2>Round ${i+1}</h2><p>Each card in the middle gives 1 point. Each card left in the Ligretto pile costs 2.</p>
+  ${S.players.map((p,j)=>`<section class="ent"><header><span class="sw" style="background:${COL[p.c]}"></span><b>${esc(nm(p,j))}</b><span class="n" id="v-${p.id}">${plus(val(draft.s[p.id]))}</span></header><div class="two">${st(p,'m','In the middle',nm(p,j))}${st(p,'l','Left in pile',nm(p,j))}</div></section>`).join('')}
+  <p class="err" id="err" role="alert">${esc(err)}</p>
+  <div class="bar"><button data-a="back">Cancel</button>${draft.id?'<button data-a="del">Delete</button>':''}<button class="go" data-a="saveRound">Save round</button></div>`}
+
+function draw(top){$('menu').hidden=view!=='board';app.innerHTML=view==='setup'?setup():view==='round'?round():board();if(top)scrollTo(0,0)}
+function fail(m,id){err=m;$('err').textContent=m;const e=id&&$(id);if(e){e.focus();e.scrollIntoView({block:'center'})}}
+function go(v){view=v;err='';draft=null;form=null;draw(true)}
+
+function checkSetup(){
+  const t=+form.target,seen={};
+  if(!Number.isInteger(t)||t<1)return fail('Enter a target of 1 or more.','target'),false;
+  for(let i=0;i<form.players.length;i++){const p=form.players[i],k=nm(p,i).toLowerCase();if(seen[k])return fail(`Two players are called ${nm(p,i)}.`,'p-'+p.id),false;seen[k]=1}
+  form.players.forEach((p,i)=>p.name=nm(p,i));form.target=t;return true}
+function archive(n){const r=result();if(r&&r.top.length===1)n.log=[...n.log,{at:Date.now(),target:n.target,win:[r.top[0].name],score:r.t}].slice(-200)}
+
+const act={
+  add(){const used=form.players.map(p=>p.c),p={id:uid(),name:'',c:COL.findIndex((_,i)=>!used.includes(i))};form.players.push(p);draw();$('p-'+p.id).focus()},
+  rm(b){form.players.splice(+b.dataset.i,1);draw()},
+  target(b){form.target=+b.dataset.n;err='';draw()},
+  start(){if(!checkSetup())return;const n=copy(S);Object.assign(n,copy(form),{on:true,rounds:[]});commit(n);go('board')},
+  saveSetup(){if(!checkSetup())return;const n=copy(S);Object.assign(n,copy(form));commit(n,'Changes saved');go('board')},
+  back(){go(S.on?'board':'setup')},
+  round(){err='';openRound();draw(true)},
+  edit(b){err='';openRound(b.dataset.id);draw(true)},
+  step(b){const e=draft.s[b.dataset.p],k=b.dataset.k,i=$(k+'-'+b.dataset.p);e[k]=Math.max(0,Math.min(k==='m'?40:10,(+e[k]||0)+ +b.dataset.d));i.value=e[k];show(b.dataset.p)},
+  saveRound(){
+    for(let i=0;i<S.players.length;i++){const p=S.players[i],e=draft.s[p.id],n=nm(p,i);
+      if(e.m==='')return fail(`Enter the cards ${n} has in the middle. Use 0 for none.`,'m-'+p.id);
+      if(+e.l>10)return fail(`${n} can have at most 10 cards left in the pile.`,'l-'+p.id);
+      if(+e.m+ +e.l>40)return fail(`${n} has only 40 cards in total.`,'m-'+p.id)}
+    const save=()=>{const n=copy(S),s={};S.players.forEach(p=>s[p.id]={m:+draft.s[p.id].m,l:+draft.s[p.id].l||0});
+      const r=draft.id&&n.rounds.find(r=>r.id===draft.id);if(r)Object.assign(r.s,s);else n.rounds.push({id:uid(),s});
+      commit(n,'Round saved');go('board')};
+    if(S.players.every(p=>+draft.s[p.id].l>0))ask('Nobody emptied their pile?','That happens only if the round got stuck. Otherwise, check the cards left.','Save anyway',save);else save()},
+  del(){const n=copy(S);n.rounds=n.rounds.filter(r=>r.id!==draft.id);commit(n,'Round deleted');go('board')},
+  rematch(){const n=copy(S);archive(n);n.rounds=[];n.on=false;commit(n,'Ready for a new game');go('setup')},
+  end(){ask('End this game?',result()?'The result is kept under Games won.':'The rounds are cleared. Player names stay.','End game',act.rematch)},
+  undo(){if(!prev)return;const n=prev;prev=null;S=Object.assign(copy(n),{at:Math.max(Date.now(),S.at+1)});store();$('toast').hidden=true;go(S.on?'board':'setup')}
+};
+const show=id=>$('v-'+id).textContent=plus(val(draft.s[id]));
+document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)act[b.dataset.a](b);const d=e.target.closest('dialog button');if(d)$('dlg').close(d.value)});
+$('menu').onclick=()=>{openSetup();err='';draw(true)};
+app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
+  if(d.p!=null)form.players[d.p].name=t.value;
+  else if(t.id==='target'){t.value=t.value.replace(/\D/g,'');form.target=t.value;app.querySelectorAll('[data-a=target]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.n===t.value))}
+  else if(d.e){t.value=t.value.replace(/\D/g,'');draft.s[d.e][d.k]=t.value===''?'':+t.value;show(d.e)}});
+app.addEventListener('focusin',e=>{if(e.target.dataset.e)e.target.select()});
+app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){const a=[...app.querySelectorAll('input')],n=a[a.indexOf(e.target)+1];n?n.focus():e.target.blur()}});
+
+// Restore a half-entered round or setup if iOS reloads the page.
+let d=null;try{d=JSON.parse(sessionStorage.getItem(KEY))}catch{}
+if(d&&d.view){view=d.view;draft=d.draft;form=d.form;if(view==='round'&&!(S.on&&draft&&S.players.every(p=>draft.s[p.id]))||view==='board'&&!S.on)view=S.on?'board':'setup'}
+draw();
+addEventListener('pagehide',keep);document.addEventListener('visibilitychange',()=>document.hidden&&keep());
+navigator.storage?.persist?.().catch(()=>{});
+navigator.serviceWorker?.register('sw.js').catch(()=>{});
+}
+</script></body></html>
