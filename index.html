@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="nb"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Ligretto score keeper</title>
-<meta name="description" content="Score keeper for Ligretto, Omvendt Spillet, Amerikaner, Casino and other card games. Works offline; scores stay on your device.">
+<title>Poengteller for kortspill</title>
+<meta name="description" content="Poengteller for Ligretto, Omvendt Spillet, Amerikaner, Casino og andre kortspill. Virker uten nett. Poengene lagres på enheten din.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Ligretto">
@@ -76,21 +76,21 @@ td button{padding:0 10px;min-height:36px;font-size:14px;white-space:nowrap}
 dialog{border:0;border-radius:18px;background:var(--bg);color:var(--ink);padding:20px;width:min(360px,calc(100vw - 32px))}dialog::backdrop{background:#0009}dialog h2{font-size:26px;margin:0 0 8px}dialog .row{margin:0}dialog button{flex:1}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
-<header id="top"><button id="games" data-a="list"></button><button id="menu" hidden aria-label="Players and target">Setup</button></header>
+<header id="top"><button id="games" data-a="list"></button><button id="menu" hidden aria-label="Spillere og innstillinger">Oppsett</button></header>
 <main id="app"></main>
-<div id="toast" role="status" hidden><span></span><button data-a="undo">Undo</button></div>
-<dialog id="dlg"><h2></h2><p></p><div class="row"><button value="no">Cancel</button><button class="go" value="yes"></button></div></dialog>
+<div id="toast" role="status" hidden><span></span><button data-a="undo">Angre</button></div>
+<dialog id="dlg"><h2></h2><p></p><div class="row"><button value="no">Avbryt</button><button class="go" value="yes"></button></div></dialog>
 <script>
 {
 const COL=['#ff6a5a','#ffd02e','#55adff','#4ed07e','#ff9a3d','#c08bff','#ff8cc3','#3fd3cf','#b9dd3a','#d9ab7c','#9fb0ff','#b8b4c0'];
-const CN=['Red','Yellow','Blue','Green','Orange','Purple','Pink','Turquoise','Lime','Brown','Periwinkle','Grey'];
+const CN=['Rød','Gul','Blå','Grønn','Oransje','Lilla','Rosa','Turkis','Lime','Brun','Lavendelblå','Grå'];
 // tap: one point per tap. targets: presets, where 0 means no limit. keys: numbers entered per player, with their maximum.
 const GAMES={
-  ligretto:{name:'Ligretto',info:'Cards in the middle against cards left',key:'ligretto-v1',target:99,targets:[50,99,150],keys:{m:40,l:10},wins:true},
-  omvendt:{name:'Omvendt',info:'Points, or most in a row',key:'omvendt-v1',target:0,targets:[0,5,10,20],tap:true,free:true},
-  amerikaner:{name:'Amerikaner',info:'Bid, partner and tricks',key:'amerikaner-v1',target:52,targets:[52,100],keys:{k:20},min:3,max:6,start:4},
-  casino:{name:'Casino',info:'Aces, spades, sweeps and the big ten',key:'casino-v1',target:21,targets:[11,16,21],keys:{a:4,w:30},max:4},
-  custom:{name:'Other game',info:'Enter plain points for any card game',key:'custom-v1',target:0,targets:[0,100,200,500],keys:{x:99999},free:true}
+  ligretto:{name:'Ligretto',info:'Kort i midten mot kort igjen',key:'ligretto-v1',target:99,targets:[50,99,150],keys:{m:40,l:10},wins:true},
+  omvendt:{name:'Omvendt',info:'Poeng eller flest på rad',key:'omvendt-v1',target:0,targets:[0,5,10,20],tap:true,free:true},
+  amerikaner:{name:'Amerikaner',info:'Melding, makker og stikk',key:'amerikaner-v1',target:52,targets:[52,100],keys:{k:20},min:3,max:6,start:4},
+  casino:{name:'Casino',info:'Ess, spar, ruter ti og ryddet bord',key:'casino-v1',target:21,targets:[11,16,21],keys:{a:4,w:30},max:4},
+  custom:{name:'Annet spill',info:'Skriv inn poeng for et hvilket som helst kortspill',key:'custom-v1',target:0,targets:[0,100,200,500],keys:{x:99999},free:true}
 };
 // Amerikaner: tricks per round for each number of players, and the lowest bid offered.
 const TRICKS={3:[16,17],4:[12,13],5:[10],6:[8,9]},LOW={16:7,17:7,12:5,13:5,10:4,8:3,9:3};
@@ -101,7 +101,7 @@ const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const uid=()=>Math.random().toString(36).slice(2,9),copy=o=>JSON.parse(JSON.stringify(o));
 const fmt=n=>n<0?'\u2212'+-n:''+n,plus=n=>n>0?'+'+n:fmt(n);
 const blank=()=>({at:0,on:false,target:G.target,players:Array.from({length:G.start||2},(_,c)=>({id:uid(),name:'',c})),rounds:[],log:[]});
-const load=()=>{try{const s=JSON.parse(localStorage.getItem(KEY));return s&&s.players?s:null}catch{return null}};
+const load=(k=KEY)=>{try{const s=JSON.parse(localStorage.getItem(k));if(!s||!s.players)return null;const no=n=>n.replace(/^Player (?=\d+$)/,'Spiller ');s.players.forEach(p=>p.name=no(p.name));s.log?.forEach(g=>g.win=g.win.map(no));return s}catch{return null}};
 let S=load()||blank(),view=S.on?'board':'setup',draft=null,form=null,prev=null,tt,err='',pick=null;
 
 const pts=e=>!e?null:e.v!=null?e.v:e.m-2*e.l;
@@ -120,12 +120,12 @@ function runs(){
   if(L&&!over&&!n&&(turns[cur.id]||0)>=L)cur=after(P.indexOf(cur));
   return{best,turns,cur,n,L,over,round:low+1,next:after(P.indexOf(cur)),last:!!L&&P.every(p=>(turns[p.id]||0)+(p===cur?1:0)>=L)}}
 const total=p=>streak()?runs().best[p.id]||0:S.rounds.reduce((t,r)=>t+(pts(r.s[p.id])??0),0);
-const nm=(p,i)=>p.name.trim()||'Player '+(i+1);
+const nm=(p,i)=>p.name.trim()||'Spiller '+(i+1);
 const ranked=()=>S.players.map((p,i)=>({p,name:nm(p,i),t:total(p)})).sort((a,b)=>S.low?a.t-b.t:b.t-a.t);
 const result=()=>{const r=ranked();if(!S.on||!r.length||!S.target||Math.max(...r.map(x=>x.t))<S.target)return null;return{top:r.filter(x=>x.t===r[0].t),t:r[0].t}};
 
 function commit(next,msg){prev=copy(S);S=next;S.at=Math.max(Date.now(),prev.at+1);store();if(msg)toast(msg)}
-function store(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch{toast('Could not save on this device')}}
+function store(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch{toast('Kunne ikke lagre på denne enheten')}}
 const keep=()=>{try{sessionStorage.setItem(KEY,JSON.stringify({view,draft,form}))}catch{}};
 function toast(m){const t=$('toast');t.firstElementChild.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,7000)}
 function ask(h,p,ok,fn){const d=$('dlg');d.querySelector('h2').textContent=h;d.querySelector('p').textContent=p;d.querySelector('.go').textContent=ok;d.returnValue='no';d.onclose=()=>d.returnValue==='yes'&&fn();d.showModal()}
@@ -139,59 +139,59 @@ function openRound(id){const r=S.rounds.find(r=>r.id===id);draft={id:r?id:null,s
 const seg=(a,o,v)=>`<div class="chips">${o.map(([k,t])=>`<button data-a="set" data-f="${a}" data-v="${k}" aria-pressed="${String(v)===String(k)}">${t}</button>`).join('')}</div>`;
 function rules(F){
   if(gid==='amerikaner'){const T=TRICKS[F.players.length];if(!T.includes(F.tricks))F.tricks=T[0];
-    return `<h3>Tricks per round</h3>${seg('tricks',T.map(t=>[t,t]),F.tricks)}<h3>If the bid fails</h3>${seg('soft',[[0,'Both lose the bid'],[1,'Only the bidder loses']],+F.soft)}`}
-  if(gid==='casino')return `<h3>Most cards</h3>${seg('cp',[[1,'1 point'],[3,'3 points']],F.cp)}<h3>Most spades</h3>${seg('sp',[[1,'1 point'],[2,'2 points']],F.sp)}<h3>Last trick</h3>${seg('last',[[1,'1 point'],[0,'Not counted']],+F.last)}`;
-  if(gid==='custom')return `<h3><label for="title">Name of the game</label></h3><input id="title" value="${esc(F.title)}" maxlength="24" placeholder="Optional" autocomplete="off"><h3>Who wins?</h3>${seg('low',[[0,'Highest score'],[1,'Lowest score']],+F.low)}`;
+    return `<h3>Stikk per runde</h3>${seg('tricks',T.map(t=>[t,t]),F.tricks)}<h3>Hvis meldingen ryker</h3>${seg('soft',[[0,'Begge får minus'],[1,'Bare melder får minus']],+F.soft)}`}
+  if(gid==='casino')return `<h3>Flest kort</h3>${seg('cp',[[1,'1 poeng'],[3,'3 poeng']],F.cp)}<h3>Flest spar</h3>${seg('sp',[[1,'1 poeng'],[2,'2 poeng']],F.sp)}<h3>Siste stikk</h3>${seg('last',[[1,'1 poeng'],[0,'Teller ikke']],+F.last)}`;
+  if(gid==='custom')return `<h3><label for="title">Navn på spillet</label></h3><input id="title" value="${esc(F.title)}" maxlength="24" placeholder="Valgfritt" autocomplete="off"><h3>Hvem vinner?</h3>${seg('low',[[0,'Flest poeng'],[1,'Færrest poeng']],+F.low)}`;
   return ''}
 
 function setup(){
   if(!form)openSetup();const F=form,wins={};
   S.log.forEach(g=>g.win.forEach(w=>wins[w]=(wins[w]||0)+1));const w=Object.entries(wins).sort((a,b)=>b[1]-a[1]);
-  return `<h2>${S.on?'Players and target':'Who is playing?'}</h2>
-  <p>${S.on?'Scores stay as they are. New players start at 0.':`${G.min||2} to ${G.max||12} players${G.max===4?' or teams':''}.`}</p>
-  ${F.players.map((p,i)=>`<div class="row"><button class="sw" id="c-${p.id}" data-a="pick" data-id="${p.id}" style="background:${COL[p.c]}" aria-expanded="${pick===p.id}" aria-label="Colour of ${esc(nm(p,i))}: ${CN[p.c]}. Change"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${pick===p.id?'M4 11l5-5 5 5':'M4 7l5 5 5-5'}"/></svg></button><input id="p-${p.id}" data-p="${i}" value="${esc(p.name)}" placeholder="Player ${i+1}" aria-label="Name of player ${i+1}" maxlength="24" autocomplete="off" autocapitalize="words" enterkeyhint="next">${F.players.length>(G.min||2)?`<button class="x" data-a="rm" data-i="${i}" aria-label="Remove ${esc(nm(p,i))}">×</button>`:''}</div>${pick===p.id?`<div class="pal" role="group" aria-label="Colour for ${esc(nm(p,i))}">${COL.map((c,k)=>{const o=F.players.findIndex(q=>q.c===k&&q!==p);return `<button data-a="colour" data-c="${k}" style="--c:${c}" aria-pressed="${p.c===k}" aria-label="${CN[k]}${o<0?'':', used by '+esc(nm(F.players[o],o))+', swap'}">${o<0?'':esc([...nm(F.players[o],o)][0].toUpperCase())}</button>`}).join('')}</div>`:''}`).join('')}
-  ${pick&&F.players.some(p=>p.id===pick)?'<p>A letter marks a colour in use. Choose it to swap.</p>':''}
-  ${F.players.length<(G.max||12)?'<button data-a="add">Add player</button>':''}
+  return `<h2>${S.on?'Spillere og innstillinger':'Hvem spiller?'}</h2>
+  <p>${S.on?'Poengene beholdes. Nye spillere starter på 0.':`${G.min||2} til ${G.max||12} spillere${G.max===4?' eller lag':''}.`}</p>
+  ${F.players.map((p,i)=>`<div class="row"><button class="sw" id="c-${p.id}" data-a="pick" data-id="${p.id}" style="background:${COL[p.c]}" aria-expanded="${pick===p.id}" aria-label="Fargen til ${esc(nm(p,i))}: ${CN[p.c]}. Endre"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${pick===p.id?'M4 11l5-5 5 5':'M4 7l5 5 5-5'}"/></svg></button><input id="p-${p.id}" data-p="${i}" value="${esc(p.name)}" placeholder="Spiller ${i+1}" aria-label="Navn på spiller ${i+1}" maxlength="24" autocomplete="off" autocapitalize="words" enterkeyhint="next">${F.players.length>(G.min||2)?`<button class="x" data-a="rm" data-i="${i}" aria-label="Fjern ${esc(nm(p,i))}">×</button>`:''}</div>${pick===p.id?`<div class="pal" role="group" aria-label="Farge for ${esc(nm(p,i))}">${COL.map((c,k)=>{const o=F.players.findIndex(q=>q.c===k&&q!==p);return `<button data-a="colour" data-c="${k}" style="--c:${c}" aria-pressed="${p.c===k}" aria-label="${CN[k]}${o<0?'':', brukes av '+esc(nm(F.players[o],o))+', bytt'}">${o<0?'':esc([...nm(F.players[o],o)][0].toUpperCase())}</button>`}).join('')}</div>`:''}`).join('')}
+  ${pick&&F.players.some(p=>p.id===pick)?'<p>En bokstav viser at fargen er i bruk. Velg den for å bytte.</p>':''}
+  ${F.players.length<(G.max||12)?'<button data-a="add">Legg til spiller</button>':''}
   ${rules(F)}
-  ${!G.tap?'':S.on?`<h3>Mode</h3><p>${streak()?'Most in a row':'Points'}. End this game to change the mode.</p>`:`<h3 id="ml">Mode</h3><div class="chips" role="group" aria-labelledby="ml">${[['points','Points'],['streak','Most in a row']].map(([k,t])=>`<button data-a="mode" data-m="${k}" aria-pressed="${(F.mode||'points')===k}">${t}</button>`).join('')}</div><p style="margin-top:8px">${F.mode==='streak'?'One player answers until they make a mistake. The longest run wins.':'Each right answer gives 1 point. The highest score wins.'}</p>`}
-  ${F.mode==='streak'?`<h3 id="rl">Rounds</h3><div class="chips" role="group" aria-labelledby="rl">${[1,3,5,0].map(n=>`<button data-a="limit" data-n="${n}" aria-pressed="${+F.limit===n}">${n||'No limit'}</button>`).join('')}
-  <input id="limit" type="text" inputmode="numeric" maxlength="2" value="${+F.limit||''}" placeholder="Other" aria-label="Custom number of rounds"></div><p style="margin-top:8px">Everyone answers once per round. The winner is announced after the last round.</p>`:`<h3 id="tl">${F.low?'Play until someone has':'Points to win'}</h3><div class="chips" role="group" aria-labelledby="tl">${G.targets.map(n=>`<button data-a="target" data-n="${n}" aria-pressed="${F.target==n}">${n||'No limit'}</button>`).join('')}
-  <input id="target" type="text" inputmode="numeric" maxlength="4" value="${F.target==0?'':esc(F.target)}" placeholder="Other" aria-label="Custom target"></div>`}
+  ${!G.tap?'':S.on?`<h3>Spillemåte</h3><p>${streak()?'Flest på rad':'Poeng'}. Avslutt spillet for å bytte spillemåte.</p>`:`<h3 id="ml">Spillemåte</h3><div class="chips" role="group" aria-labelledby="ml">${[['points','Poeng'],['streak','Flest på rad']].map(([k,t])=>`<button data-a="mode" data-m="${k}" aria-pressed="${(F.mode||'points')===k}">${t}</button>`).join('')}</div><p style="margin-top:8px">${F.mode==='streak'?'Én spiller svarer til det blir feil. Flest på rad vinner.':'Hvert riktige svar gir 1 poeng. Flest poeng vinner.'}</p>`}
+  ${F.mode==='streak'?`<h3 id="rl">Runder</h3><div class="chips" role="group" aria-labelledby="rl">${[1,3,5,0].map(n=>`<button data-a="limit" data-n="${n}" aria-pressed="${+F.limit===n}">${n||'Ingen grense'}</button>`).join('')}
+  <input id="limit" type="text" inputmode="numeric" maxlength="2" value="${+F.limit||''}" placeholder="Annet" aria-label="Eget antall runder"></div><p style="margin-top:8px">Alle svarer én gang per runde. Vinneren kåres etter siste runde.</p>`:`<h3 id="tl">${F.low?'Spill til noen har':'Poeng for å vinne'}</h3><div class="chips" role="group" aria-labelledby="tl">${G.targets.map(n=>`<button data-a="target" data-n="${n}" aria-pressed="${F.target==n}">${n||'Ingen grense'}</button>`).join('')}
+  <input id="target" type="text" inputmode="numeric" maxlength="4" value="${F.target==0?'':esc(F.target)}" placeholder="Annet" aria-label="Egen poenggrense"></div>`}
   <p class="err" id="err" role="alert">${esc(err)}</p>
-  ${G.wins&&!S.on&&w.length?`<h3>Games won</h3><table>${w.map(([n,c])=>`<tr><td>${esc(n)}</td><td>${c}</td></tr>`).join('')}</table>`:''}
-  <div class="bar">${S.on?'<button data-a="back">Cancel</button><button class="go" data-a="saveSetup">Save</button>':'<button class="go" data-a="start">Start game</button>'}</div>
-  ${S.on?'<button data-a="end">End this game</button>':''}`}
+  ${G.wins&&!S.on&&w.length?`<h3>Spill vunnet</h3><table>${w.map(([n,c])=>`<tr><td>${esc(n)}</td><td>${c}</td></tr>`).join('')}</table>`:''}
+  <div class="bar">${S.on?'<button data-a="back">Avbryt</button><button class="go" data-a="saveSetup">Lagre</button>':'<button class="go" data-a="start">Start spillet</button>'}</div>
+  ${S.on?'<button data-a="end">Avslutt spillet</button>':''}`}
 
 function tapBoard(){
   const R=ranked(),res=result(),n=S.rounds.length,lead=R[0].t>R[1].t;
-  return `${res?`<div class="win"><h2>${esc(res.top[0].name)} wins</h2><p>First to ${S.target} points</p></div>`
-   :`<h2>${!n?'Who gets the point?':lead?esc(R[0].name)+' leads':'All square'}</h2><p>Tap a player for each right answer.${S.target?' First to '+S.target+' wins.':''}</p>`}
-  <div class="taps ${S.players.length>2?'more':''}">${S.players.map((p,i)=>`<button id="t-${p.id}" data-a="tap" data-p="${p.id}" style="--c:${COL[p.c]}" aria-label="One point to ${esc(nm(p,i))}, now ${total(p)}"><b>${esc(nm(p,i))}</b><span class="n">${total(p)}</span><em>+1${S.players.length>2?'':' point'}</em></button>`).join('')}</div>
-  <div class="bar">${n?'<button data-a="untap">Undo last point</button>':''}<button class="go" data-a="${res?'rematch':'end'}">${res?'New game':'End game'}</button></div>`}
+  return `${res?`<div class="win"><h2>${esc(res.top[0].name)} vinner</h2><p>Først til ${S.target} poeng</p></div>`
+   :`<h2>${!n?'Hvem får poenget?':lead?esc(R[0].name)+' leder':'Helt likt'}</h2><p>Trykk på en spiller for hvert riktige svar.${S.target?' Først til '+S.target+' vinner.':''}</p>`}
+  <div class="taps ${S.players.length>2?'more':''}">${S.players.map((p,i)=>`<button id="t-${p.id}" data-a="tap" data-p="${p.id}" style="--c:${COL[p.c]}" aria-label="Ett poeng til ${esc(nm(p,i))}, har ${total(p)}"><b>${esc(nm(p,i))}</b><span class="n">${total(p)}</span><em>+1${S.players.length>2?'':' poeng'}</em></button>`).join('')}</div>
+  <div class="bar">${n?'<button data-a="untap">Angre siste poeng</button>':''}<button class="go" data-a="${res?'rematch':'end'}">${res?'Nytt spill':'Avslutt spillet'}</button></div>`}
 
 function streakBoard(){
   const {best,turns,cur,n,L,over,round,next,last}=runs(),P=S.players,ci=P.indexOf(cur),R=ranked(),top=R[0].t,led=R.filter(x=>x.t===top),name=nm(cur,ci),one=led.length===1;
-  const goal=!top?'Set the first result':n>=top&&one&&led[0].p===cur?'In the lead':n===top?'Level with the best':`${top+1-n} more to lead`;
-  const lead=!top?'Answer wrong, within 1–2 seconds.':one?esc(led[0].name)+' leads with '+top+' in a row.':'Shared lead with '+top+' in a row.';
-  return `${over?`<div class="win"><h2>${one?esc(led[0].name)+' wins':'Tied at '+top}</h2><p>${one?top+' in a row, after '+L+(L===1?' round':' rounds'):led.map(x=>esc(x.name)).join(', ')}</p></div>
-  ${one?'':'<button class="miss" data-a="extra">Play one more round</button>'}`
-  :`<h2>${esc(name)} answers</h2><p>${L?`Round ${round} of ${L}. `:''}${lead}</p>
-  <button class="run" id="run" data-a="hit" style="--c:${COL[cur.c]}" aria-label="${esc(name)}, ${n} in a row. Add one"><span class="n">${n}</span><b>${goal}</b><em>+1 in a row</em></button>
-  <button class="miss" data-a="miss">Mistake. ${last?'Show the result':'Next: '+esc(nm(next,P.indexOf(next)))}</button>`}
-  <div class="best">${P.map((p,i)=>`<button data-a="who" data-p="${p.id}" style="--c:${COL[p.c]}" aria-current="${over?led.some(x=>x.p===p):p===cur}" ${n||over||L&&(turns[p.id]||0)>=L?'disabled':''}><span>${esc(nm(p,i))}<small>${turns[p.id]||0} ${turns[p.id]===1?'turn':'turns'}</small></span><span class="n" style="flex:none">${best[p.id]||0}</span></button>`).join('')}</div>
-  <div class="bar">${S.rounds.length?'<button data-a="untap">Undo</button>':''}<button class="go" data-a="${over?'rematch':'end'}">${over?'New game':'End game'}</button></div>`}
+  const goal=!top?'Sett første resultat':n>=top&&one&&led[0].p===cur?'I ledelsen':n===top?'Likt med den beste':`${top+1-n} til for å lede`;
+  const lead=!top?'Svar feil, innen 1–2 sekunder.':one?esc(led[0].name)+' leder med '+top+' på rad.':'Delt ledelse med '+top+' på rad.';
+  return `${over?`<div class="win"><h2>${one?esc(led[0].name)+' vinner':'Uavgjort på '+top}</h2><p>${one?top+' på rad, etter '+L+(L===1?' runde':' runder'):led.map(x=>esc(x.name)).join(', ')}</p></div>
+  ${one?'':'<button class="miss" data-a="extra">Spill en runde til</button>'}`
+  :`<h2>${esc(name)} svarer</h2><p>${L?`Runde ${round} av ${L}. `:''}${lead}</p>
+  <button class="run" id="run" data-a="hit" style="--c:${COL[cur.c]}" aria-label="${esc(name)}, ${n} på rad. Legg til én"><span class="n">${n}</span><b>${goal}</b><em>+1 på rad</em></button>
+  <button class="miss" data-a="miss">Feil. ${last?'Vis resultatet':'Neste: '+esc(nm(next,P.indexOf(next)))}</button>`}
+  <div class="best">${P.map((p,i)=>`<button data-a="who" data-p="${p.id}" style="--c:${COL[p.c]}" aria-current="${over?led.some(x=>x.p===p):p===cur}" ${n||over||L&&(turns[p.id]||0)>=L?'disabled':''}><span>${esc(nm(p,i))}<small>${turns[p.id]||0} ${turns[p.id]===1?'tur':'turer'}</small></span><span class="n" style="flex:none">${best[p.id]||0}</span></button>`).join('')}</div>
+  <div class="bar">${S.rounds.length?'<button data-a="untap">Angre</button>':''}<button class="go" data-a="${over?'rematch':'end'}">${over?'Nytt spill':'Avslutt spillet'}</button></div>`}
 
 function board(){
   if(G.tap)return streak()?streakBoard():tapBoard();
   const R=ranked(),res=result(),last=S.rounds[S.rounds.length-1],one=res&&res.top.length===1;
-  const T=S.target,n=S.rounds.length,top=Math.max(1,...R.map(x=>x.t)),head=T?S.low?`Play to ${T}, lowest wins`:`First to ${T}`:S.low?'Lowest score wins':'Highest score wins',tt=gid==='custom'&&S.title;
-  const st=n?'After round '+n:gid==='ligretto'?'Play a round, then enter everyone’s cards.':'Play a round, then enter the result.';
-  return `${one?`<div class="win"><h2>${esc(res.top[0].name)} wins</h2><p>${fmt(res.t)} points after ${n} round${n>1?'s':''}</p></div>`
-   :res?`<div class="win"><h2>Tied at ${fmt(res.t)}</h2><p>Play one more round to decide it.</p></div>`
+  const T=S.target,n=S.rounds.length,top=Math.max(1,...R.map(x=>x.t)),head=T?S.low?`Til ${T}, færrest poeng vinner`:`Først til ${T}`:S.low?'Færrest poeng vinner':'Flest poeng vinner',tt=gid==='custom'&&S.title;
+  const st=n?'Etter runde '+n:gid==='ligretto'?'Spill en runde, og før inn kortene til alle.':'Spill en runde, og før inn resultatet.';
+  return `${one?`<div class="win"><h2>${esc(res.top[0].name)} vinner</h2><p>${fmt(res.t)} poeng etter ${n} runde${n>1?'r':''}</p></div>`
+   :res?`<div class="win"><h2>Uavgjort på ${fmt(res.t)}</h2><p>Spill en runde til for å avgjøre.</p></div>`
    :`<h2>${esc(tt||head)}</h2><p>${tt?head+'. ':''}${st}</p>`}
-  <div class="${R.length>5?'many':''}">${R.map(x=>{const d=last&&pts(last.s[x.p.id]);return `<div class="lane" style="--c:${COL[x.p.c]}"><i style="width:${Math.max(0,Math.min(100,x.t/(T||top)*100))}%"></i><div class="who">${esc(x.name)}<small>${[T?x.t>=T?(S.low?'Limit reached':'Target reached'):T-x.t+(S.low?' left':' to go'):'',d!=null?'last round '+plus(d):''].filter(Boolean).join(', ')||'No rounds yet'}</small></div><div class="n">${fmt(x.t)}</div></div>`}).join('')}</div>
-  <div class="bar">${one?'<button data-a="round">Play on</button><button class="go" data-a="rematch">New game</button>':(!T&&n?'<button data-a="end">End game</button>':'')+'<button class="go" data-a="round">Enter round '+(n+1)+'</button>'}</div>
-  ${S.rounds.length?`<h3>Rounds</h3><div class="scroll"><table><thead><tr><th>Round</th>${S.players.map((p,i)=>`<th><span style="--c:${COL[p.c]}">${esc(nm(p,i))}</span></th>`).join('')}</tr></thead><tbody>${S.rounds.map((r,i)=>`<tr><td><button data-a="edit" data-id="${r.id}" aria-label="Edit round ${i+1}">${i+1} Edit</button></td>${S.players.map(p=>{const v=pts(r.s[p.id]);return `<td>${v==null?'–':fmt(v)}</td>`}).join('')}</tr>`).reverse().join('')}</tbody></table></div>`:''}`}
+  <div class="${R.length>5?'many':''}">${R.map(x=>{const d=last&&pts(last.s[x.p.id]);return `<div class="lane" style="--c:${COL[x.p.c]}"><i style="width:${Math.max(0,Math.min(100,x.t/(T||top)*100))}%"></i><div class="who">${esc(x.name)}<small>${[T?x.t>=T?(S.low?'Nådde grensen':'I mål'):T-x.t+(S.low?' til grensen':' igjen'):'',d!=null?'siste runde '+plus(d):''].filter(Boolean).join(', ')||'Ingen runder ennå'}</small></div><div class="n">${fmt(x.t)}</div></div>`}).join('')}</div>
+  <div class="bar">${one?'<button data-a="round">Spill videre</button><button class="go" data-a="rematch">Nytt spill</button>':(!T&&n?'<button data-a="end">Avslutt</button>':'')+'<button class="go" data-a="round">Før inn runde '+(n+1)+'</button>'}</div>
+  ${S.rounds.length?`<h3>Runder</h3><div class="scroll"><table><thead><tr><th>Runde</th>${S.players.map((p,i)=>`<th><span style="--c:${COL[p.c]}">${esc(nm(p,i))}</span></th>`).join('')}</tr></thead><tbody>${S.rounds.map((r,i)=>`<tr><td><button data-a="edit" data-id="${r.id}" aria-label="Endre runde ${i+1}">${i+1} Endre</button></td>${S.players.map(p=>{const v=pts(r.s[p.id]);return `<td>${v==null?'–':fmt(v)}</td>`}).join('')}</tr>`).reverse().join('')}</tbody></table></div>`:''}`}
 
 // Points for the round being entered. A null value means that something is still missing.
 function calc(){
@@ -211,63 +211,63 @@ function deal(){
 const who=id=>{const i=S.players.findIndex(p=>p.id===id);return i<0?'':nm(S.players[i],i)};
 function status(){
   const d=draft.d,sum=k=>S.players.reduce((t,p)=>t+(+draft.s[p.id][k]||0),0);
-  if(gid==='casino')return `${sum('a')} of 4 aces entered`;
+  if(gid==='casino')return `${sum('a')} av 4 ess ført inn`;
   if(gid!=='amerikaner')return '';
-  if(d.pass)return `${sum('k')} of ${d.T} tricks entered`;
-  const o=deal();if(!d.b||!o.need||!o.all&&!d.p)return 'Choose the bidder, bid and partner.';
-  const n=o.side.map(who).join(' and ');
-  return o.took<0?`That is more than ${d.T} tricks.`:`${n} took ${o.took} of ${d.T} tricks. ${o.ok?'Bid made':'Bid failed'}.`}
+  if(d.pass)return `${sum('k')} av ${d.T} stikk ført inn`;
+  const o=deal();if(!d.b||!o.need||!o.all&&!d.p)return 'Velg melder, melding og makker.';
+  const n=o.side.map(who).join(' og ');
+  return o.took<0?`Det er flere enn ${d.T} stikk.`:`${n} tok ${o.took} av ${d.T} stikk. ${o.ok?'Meldingen gikk hjem':'Meldingen røk'}.`}
 
 function round(){
   const i=draft.id?S.rounds.findIndex(r=>r.id===draft.id):S.rounds.length,P=S.players,d=draft.d,v=calc();
-  const box=(p,k)=>{const n=esc(nm(p,P.indexOf(p)));return `<div class="st"><button data-a="step" data-p="${p.id}" data-k="${k}" data-d="-1" aria-label="One fewer, ${n}">−</button><input id="${k}-${p.id}" data-e="${p.id}" data-k="${k}" type="text" inputmode="numeric" maxlength="2" placeholder="0" aria-label="${{m:'In the middle',l:'Left in pile',k:'Tricks',a:'Aces',w:'Sweeps'}[k]}, ${n}" value="${draft.s[p.id][k]}"><button data-a="step" data-p="${p.id}" data-k="${k}" data-d="1" aria-label="One more, ${n}">+</button></div>`};
+  const box=(p,k)=>{const n=esc(nm(p,P.indexOf(p)));return `<div class="st"><button data-a="step" data-p="${p.id}" data-k="${k}" data-d="-1" aria-label="Én færre, ${n}">−</button><input id="${k}-${p.id}" data-e="${p.id}" data-k="${k}" type="text" inputmode="numeric" maxlength="2" placeholder="0" aria-label="${{m:'I midten',l:'Igjen i bunken',k:'Stikk',a:'Ess',w:'Ryddet bord'}[k]}, ${n}" value="${draft.s[p.id][k]}"><button data-a="step" data-p="${p.id}" data-k="${k}" data-d="1" aria-label="Én til, ${n}">+</button></div>`};
   const sw=p=>`<span class="sw" style="background:${COL[p.c]}"></span>`,name=p=>esc(nm(p,P.indexOf(p))),big=p=>`<span class="n" id="v-${p.id}">${v[p.id]==null?'–':plus(v[p.id])}</span>`;
   const two=(k,t,l,u)=>P.map(p=>`<section class="ent"><header>${sw(p)}<b>${name(p)}</b>${big(p)}</header><div class="two"><div><label>${t}</label>${box(p,k)}</div><div><label>${u}</label>${box(p,l)}</div></div></section>`).join('');
   const line=(p,k)=>`<div class="ln">${sw(p)}<div>${name(p)}</div>${big(p)}${k?box(p,k):''}</div>`;
   const ch=(f,t,sub,L,more=[])=>`<div class="fld" id="f-${f}"><h3>${t}${sub?` <small>${sub}</small>`:''}</h3><div class="chips c">${L.map(p=>`<button data-a="choose" data-f="${f}" data-v="${p.id}" style="--c:${COL[p.c]}" aria-pressed="${d[f]===p.id}">${name(p)}</button>`).join('')}${more.map(([k,n])=>`<button class="plain" data-a="choose" data-f="${f}" data-v="${k}" aria-pressed="${String(d[f])===String(k)}">${n}</button>`).join('')}</div></div>`;
-  const pt=n=>n===1?'1 point':n+' points';
+  const pt=n=>n+' poeng';
   let h='';
-  if(gid==='ligretto')h=`<p>Each card in the middle gives 1 point. Each card left in the Ligretto pile costs 2.</p>`+two('m','In the middle','l','Left in pile');
-  if(gid==='casino')h=ch('cards','Most cards',pt(S.cp),P,[['-','Tie']])+ch('spades','Most spades',pt(S.sp),P,[['-','Tie']])+ch('ten','Ten of diamonds','2 points',P)+ch('two','Two of spades','1 point',P)+(S.last?ch('last','Last trick','1 point',P):'')+`<div class="fld"><h3>Aces and sweeps <small>1 point each</small></h3></div>`+two('a','Aces','w','Sweeps');
-  if(gid==='custom')h=`<p>Use ± for minus points. An empty field counts as 0.</p>`+P.map(p=>`<div class="ln">${sw(p)}<div>${name(p)}<small>Total ${fmt(total(p))}</small></div><div class="st"><button data-a="neg" data-p="${p.id}" aria-label="Change sign, ${name(p)}">±</button><input id="x-${p.id}" data-e="${p.id}" data-k="x" type="text" inputmode="numeric" maxlength="6" placeholder="0" aria-label="Points, ${name(p)}" value="${draft.s[p.id].x}"></div></div>`).join('');
+  if(gid==='ligretto')h=`<p>Hvert kort i midten gir 1 poeng. Hvert kort igjen i Ligretto-bunken gir 2 minuspoeng.</p>`+two('m','I midten','l','Igjen i bunken');
+  if(gid==='casino')h=ch('cards','Flest kort',pt(S.cp),P,[['-','Likt']])+ch('spades','Flest spar',pt(S.sp),P,[['-','Likt']])+ch('ten','Ruter ti','2 poeng',P)+ch('two','Spar to','1 poeng',P)+(S.last?ch('last','Siste stikk','1 poeng',P):'')+`<div class="fld"><h3>Ess og ryddet bord <small>1 poeng hver</small></h3></div>`+two('a','Ess','w','Ryddet bord');
+  if(gid==='custom')h=`<p>Bruk ± for minuspoeng. Tomt felt teller som 0.</p>`+P.map(p=>`<div class="ln">${sw(p)}<div>${name(p)}<small>Totalt ${fmt(total(p))}</small></div><div class="st"><button data-a="neg" data-p="${p.id}" aria-label="Bytt fortegn, ${name(p)}">±</button><input id="x-${p.id}" data-e="${p.id}" data-k="x" type="text" inputmode="numeric" maxlength="6" placeholder="0" aria-label="Poeng, ${name(p)}" value="${draft.s[p.id].x}"></div></div>`).join('');
   if(gid==='amerikaner'){const o=deal(),bids=[];for(let n=LOW[d.T];n<=d.T;n++)bids.push([n,n]);
-    h=`<div class="chips" style="margin:8px 0 12px"><button data-a="pass" data-v="" aria-pressed="${!d.pass}">Someone bid</button><button data-a="pass" data-v="1" aria-pressed="${!!d.pass}">Everyone passed</button></div>`
-     +(d.pass?`<p>Each trick costs 1 point. If you deal again when everyone passes, tap Cancel.</p>${P.map(p=>line(p,'k')).join('')}`
-     :ch('b','Bidder','',P)+ch('bid','Bid','',[],[...bids,['A','Amerikaner']])+(o.all?'':ch('p','Partner','',P.filter(p=>p.id!==d.b),[['-','None']]))
-      +(d.b?`<div class="fld"><h3>Tricks the others took</h3></div>${o.opp.map(p=>line(p,'k')).join('')}<div class="fld"><h3>Bidding side</h3></div>${P.filter(p=>o.side.includes(p.id)).map(p=>line(p)).join('')}`:''))}
-  return `<h2>Round ${i+1}</h2>${h}
+    h=`<div class="chips" style="margin:8px 0 12px"><button data-a="pass" data-v="" aria-pressed="${!d.pass}">Noen meldte</button><button data-a="pass" data-v="1" aria-pressed="${!!d.pass}">Alle passet</button></div>`
+     +(d.pass?`<p>Hvert stikk gir 1 minuspoeng. Trykk Avbryt hvis dere deler ut på nytt når alle passer.</p>${P.map(p=>line(p,'k')).join('')}`
+     :ch('b','Melder','',P)+ch('bid','Melding','',[],[...bids,['A','Amerikaner']])+(o.all?'':ch('p','Makker','',P.filter(p=>p.id!==d.b),[['-','Ingen']]))
+      +(d.b?`<div class="fld"><h3>Stikk de andre tok</h3></div>${o.opp.map(p=>line(p,'k')).join('')}<div class="fld"><h3>Meldesiden</h3></div>${P.filter(p=>o.side.includes(p.id)).map(p=>line(p)).join('')}`:''))}
+  return `<h2>Runde ${i+1}</h2>${h}
   ${status()?`<p class="out" id="out" role="status" style="margin-top:12px">${esc(status())}</p>`:''}
-  <div class="bar"><p class="err" id="err" role="alert">${esc(err)}</p><button data-a="back">Cancel</button>${draft.id?'<button data-a="del">Delete</button>':''}<button class="go" data-a="saveRound">Save round</button></div>`}
+  <div class="bar"><p class="err" id="err" role="alert">${esc(err)}</p><button data-a="back">Avbryt</button>${draft.id?'<button data-a="del">Slett</button>':''}<button class="go" data-a="saveRound">Lagre runden</button></div>`}
 
 // Returns false after it shows an error. Returns a question to ask first, or true.
 function checkRound(){
   const P=S.players,d=draft.d,E=draft.s,sum=k=>P.reduce((t,p)=>t+(+E[p.id][k]||0),0);
   if(gid==='ligretto'){
     for(const p of P){const e=E[p.id],n=who(p.id);
-      if(e.m==='')return fail(`Enter the cards ${n} has in the middle. Use 0 for none.`,'m-'+p.id),false;
-      if(+e.l>10)return fail(`${n} can have at most 10 cards left in the pile.`,'l-'+p.id),false;
-      if(+e.m+ +e.l>40)return fail(`${n} has only 40 cards in total.`,'m-'+p.id),false}
-    if(P.every(p=>+E[p.id].l>0))return['Nobody emptied their pile?','That happens only if the round got stuck. Otherwise, check the cards left.']}
-  if(gid==='custom'&&P.every(p=>E[p.id].x===''))return fail('Enter points for at least one player.','x-'+P[0].id),false;
+      if(e.m==='')return fail(`Før inn kortene ${n} har i midten. Bruk 0 for ingen.`,'m-'+p.id),false;
+      if(+e.l>10)return fail(`${n} kan ha høyst 10 kort igjen i bunken.`,'l-'+p.id),false;
+      if(+e.m+ +e.l>40)return fail(`${n} har bare 40 kort til sammen.`,'m-'+p.id),false}
+    if(P.every(p=>+E[p.id].l>0))return['Tømte ingen bunken sin?','Det skjer bare hvis runden låste seg. Ellers bør du sjekke kortene som er igjen.']}
+  if(gid==='custom'&&P.every(p=>E[p.id].x===''))return fail('Før inn poeng for minst én spiller.','x-'+P[0].id),false;
   if(gid==='casino'){
-    for(const [k,t] of [['cards','the most cards'],['spades','the most spades'],['ten','the ten of diamonds'],['two','the two of spades'],['last','the last trick']])
-      if(!d[k]&&(k!=='last'||S.last))return fail(`Choose who got ${t}.`,'f-'+k),false;
-    if(sum('a')!==4)return fail(`The aces must add up to 4. Now they add up to ${sum('a')}.`,'a-'+P[0].id),false}
+    for(const [k,t] of [['cards','flest kort'],['spades','flest spar'],['ten','ruter ti'],['two','spar to'],['last','siste stikk']])
+      if(!d[k]&&(k!=='last'||S.last))return fail(`Velg hvem som fikk ${t}.`,'f-'+k),false;
+    if(sum('a')!==4)return fail(`Det skal være 4 ess til sammen. Nå er det ${sum('a')}.`,'a-'+P[0].id),false}
   if(gid==='amerikaner'){
-    if(d.pass)return sum('k')===d.T||(fail(`The tricks must add up to ${d.T}. Now they add up to ${sum('k')}.`,'k-'+P[0].id),false);
-    if(!d.b)return fail('Choose the bidder.','f-b'),false;
-    if(!d.bid)return fail('Choose the bid.','f-bid'),false;
+    if(d.pass)return sum('k')===d.T||(fail(`Det skal være ${d.T} stikk til sammen. Nå er det ${sum('k')}.`,'k-'+P[0].id),false);
+    if(!d.b)return fail('Velg melder.','f-b'),false;
+    if(!d.bid)return fail('Velg melding.','f-bid'),false;
     const o=deal();
-    if(!o.all&&!d.p)return fail('Choose the partner, or None.','f-p'),false;
-    if(o.took<0)return fail(`There are only ${d.T} tricks in a round.`,'k-'+o.opp[0].id),false;
-    if(!o.lost&&!o.all)return['No tricks for the others?',`This gives ${o.side.map(who).join(' and ')} all ${d.T} tricks.`]}
+    if(!o.all&&!d.p)return fail('Velg makker, eller Ingen.','f-p'),false;
+    if(o.took<0)return fail(`Det er bare ${d.T} stikk i en runde.`,'k-'+o.opp[0].id),false;
+    if(!o.lost&&!o.all)return['Fikk de andre ingen stikk?',`Da får ${o.side.map(who).join(' og ')} alle ${d.T} stikkene.`]}
   return true}
 
 function games(){
-  return `<h2>Choose a game</h2><p>Each game keeps its own players and scores.</p><div class="list">${Object.entries(GAMES).map(([k,g],i)=>{let s=null;try{s=k===gid?S:JSON.parse(localStorage.getItem(g.key))}catch{}
-    return `<button data-a="game" data-g="${k}" style="--c:${COL[i]}"><span class="n">${esc(k==='custom'&&s?.on&&s.title||g.name)}</span><small>${s?.on?'Game in progress: '+esc(s.players.map(p=>p.name).join(', ')):g.info}</small></button>`}).join('')}</div>`}
+  return `<h2>Velg spill</h2><p>Hvert spill har egne spillere og poeng.</p><div class="list">${Object.entries(GAMES).map(([k,g],i)=>{const s=k===gid?S:load(g.key);
+    return `<button data-a="game" data-g="${k}" style="--c:${COL[i]}"><span class="n">${esc(k==='custom'&&s?.on&&s.title||g.name)}</span><small>${s?.on?'Pågår: '+esc(s.players.map(p=>p.name).join(', ')):g.info}</small></button>`}).join('')}</div>`}
 
-function draw(top){if(view==='round'||view==='games')$('toast').hidden=true;$('games').hidden=view==='round'||view==='games';$('games').innerHTML=`${esc(G.name)}<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7l5 5 5-5"/></svg>`;$('games').setAttribute('aria-label',G.name+'. Change game');$('menu').hidden=view!=='board';app.innerHTML=view==='games'?games():view==='setup'?setup():view==='round'?round():board();if(top)scrollTo(0,0)}
+function draw(top){if(view==='round'||view==='games')$('toast').hidden=true;$('games').hidden=view==='round'||view==='games';$('games').innerHTML=`${esc(G.name)}<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7l5 5 5-5"/></svg>`;$('games').setAttribute('aria-label',G.name+'. Bytt spill');$('menu').hidden=view!=='board';app.innerHTML=view==='games'?games():view==='setup'?setup():view==='round'?round():board();if(top)scrollTo(0,0)}
 function fail(m,id){err=m;$('err').textContent=m;const e=id&&$(id);if(e){if(e.matches('input'))e.focus();e.scrollIntoView({block:'center'})}}
 function go(v){view=v;pick=null;err='';draft=null;form=null;draw(true)}
 
@@ -275,8 +275,8 @@ function checkSetup(){
   if(!G.tap)delete form.mode;else if(form.mode==='streak')form.target=0;
   form.limit=+form.limit||0;form.title=(form.title||'').trim();
   const t=+form.target,seen={};
-  if(!Number.isInteger(t)||t<(G.free?0:1))return fail('Enter a target of 1 or more.','target'),false;
-  for(let i=0;i<form.players.length;i++){const p=form.players[i],k=nm(p,i).toLowerCase();if(seen[k])return fail(`Two players are called ${nm(p,i)}.`,'p-'+p.id),false;seen[k]=1}
+  if(!Number.isInteger(t)||t<(G.free?0:1))return fail('Poenggrensen må være 1 eller mer.','target'),false;
+  for(let i=0;i<form.players.length;i++){const p=form.players[i],k=nm(p,i).toLowerCase();if(seen[k])return fail(`To spillere heter ${nm(p,i)}.`,'p-'+p.id),false;seen[k]=1}
   form.players.forEach((p,i)=>p.name=nm(p,i));form.target=t;return true}
 function archive(n){if(!G.wins)return;const r=result();if(r&&r.top.length===1)n.log=[...n.log,{at:Date.now(),target:n.target,win:[r.top[0].name],score:r.t}].slice(-200)}
 
@@ -287,7 +287,7 @@ const act={
   rm(b){form.players.splice(+b.dataset.i,1);draw()},
   target(b){form.target=+b.dataset.n;err='';draw()},
   start(){if(!checkSetup())return;const n=copy(S);Object.assign(n,copy(form),{on:true,rounds:[],extra:0});commit(n);go('board')},
-  saveSetup(){if(!checkSetup())return;const n=copy(S);Object.assign(n,copy(form));commit(n,'Changes saved');go('board')},
+  saveSetup(){if(!checkSetup())return;const n=copy(S);Object.assign(n,copy(form));commit(n,'Endringene er lagret');go('board')},
   back(){go(S.on?'board':'setup')},
   round(){err='';openRound();draw(true)},
   edit(b){err='';openRound(b.dataset.id);draw(true)},
@@ -300,10 +300,10 @@ const act={
   saveRound(){const c=checkRound();if(!c)return;
     const save=()=>{const n=copy(S),s={},v=calc();S.players.forEach(p=>{const e=draft.s[p.id];s[p.id]={v:v[p.id]};for(const k in e)s[p.id][k]=+e[k]||0;if(gid==='ligretto')delete s[p.id].v});
       const r=draft.id&&n.rounds.find(r=>r.id===draft.id);if(r){Object.assign(r.s,s);r.d=copy(draft.d)}else n.rounds.push({id:uid(),s,d:copy(draft.d)});
-      commit(n,'Round saved');go('board')};
-    if(c===true)save();else ask(c[0],c[1],'Save anyway',save)},
-  del(){const n=copy(S);n.rounds=n.rounds.filter(r=>r.id!==draft.id);commit(n,'Round deleted');go('board')},
-  rematch(){const n=copy(S);archive(n);n.extra=0;n.rounds=[];n.on=false;commit(n,'Ready for a new game');go('setup')},
+      commit(n,'Runden er lagret');go('board')};
+    if(c===true)save();else ask(c[0],c[1],'Lagre likevel',save)},
+  del(){const n=copy(S);n.rounds=n.rounds.filter(r=>r.id!==draft.id);commit(n,'Runden er slettet');go('board')},
+  rematch(){const n=copy(S);archive(n);n.extra=0;n.rounds=[];n.on=false;commit(n,'Klar for nytt spill');go('setup')},
   list(){view='games';draw(true)},
   game(b){const k=b.dataset.g;if(k===gid){view=form?'setup':S.on?'board':'setup';if(view==='board')form=null;return draw(true)}
     const from=S.players;gid=k;G=GAMES[gid];KEY=G.key;try{localStorage.setItem('score-game',gid)}catch{}prev=null;$('toast').hidden=true;S=load();
@@ -318,11 +318,11 @@ const act={
   miss(){act.ev({p:runs().cur.id});if(runs().over)scrollTo(0,0)},
   who(b){if(!runs().n&&runs().cur.id!==b.dataset.p)act.ev({p:b.dataset.p,pick:1})},
   untap(){const n=copy(S);n.rounds.pop();commit(n);draw()},
-  end(){if(!G.tap&&!S.target){const R=ranked(),w=R[0].t!==R[1].t;return ask('End this game?',!S.rounds.length?'No rounds yet. Player names stay.':w?`${R[0].name} wins with ${fmt(R[0].t)} points.`:`It is a draw at ${fmt(R[0].t)}, so nobody wins.`,'End game',act.rematch)}
+  end(){if(!G.tap&&!S.target){const R=ranked(),w=R[0].t!==R[1].t;return ask('Avslutte spillet?',!S.rounds.length?'Ingen runder ennå. Navnene beholdes.':w?`${R[0].name} vinner med ${fmt(R[0].t)} poeng.`:`Det er uavgjort på ${fmt(R[0].t)}, så ingen vinner.`,'Avslutt',act.rematch)}
     if(G.tap&&streak()){const {turns}=runs(),R=ranked(),t=S.players.map(p=>turns[p.id]||0),w=R[0].t>R[1].t;
-      return ask('End this game?',(!R[0].t?'No results yet. Player names stay.':w?`${R[0].name} wins with ${R[0].t} in a row.`:`It is a draw at ${R[0].t} in a row, so nobody wins.`)+(R[0].t&&Math.min(...t)!==Math.max(...t)?' Not everyone has had the same number of turns.':''),'End game',act.rematch)}
-    if(G.tap){const R=ranked(),w=R[0].t>R[1].t;return ask('End this game?',!S.rounds.length?'No points yet. Player names stay.':w?`${R[0].name} wins ${R[0].t}–${R[1].t}.`:`It is a draw at ${R[0].t}, so nobody wins.`,'End game',act.rematch)}
-    ask('End this game?',G.wins&&result()?'The result is kept under Games won.':'The rounds are cleared. Player names stay.','End game',act.rematch)},
+      return ask('Avslutte spillet?',(!R[0].t?'Ingen resultater ennå. Navnene beholdes.':w?`${R[0].name} vinner med ${R[0].t} på rad.`:`Det er uavgjort på ${R[0].t} på rad, så ingen vinner.`)+(R[0].t&&Math.min(...t)!==Math.max(...t)?' Ikke alle har hatt like mange turer.':''),'Avslutt',act.rematch)}
+    if(G.tap){const R=ranked(),w=R[0].t>R[1].t;return ask('Avslutte spillet?',!S.rounds.length?'Ingen poeng ennå. Navnene beholdes.':w?`${R[0].name} vinner ${R[0].t}–${R[1].t}.`:`Det er uavgjort på ${R[0].t}, så ingen vinner.`,'Avslutt',act.rematch)}
+    ask('Avslutte spillet?',G.wins&&result()?'Resultatet lagres under Spill vunnet.':'Rundene slettes. Navnene beholdes.','Avslutt',act.rematch)},
   undo(){if(!prev)return;const n=prev;prev=null;S=Object.assign(copy(n),{at:Math.max(Date.now(),S.at+1)});store();$('toast').hidden=true;go(S.on?'board':'setup')}
 };
 const show=()=>{err='';$('err').textContent='';const v=calc();for(const id in v){const e=$('v-'+id);if(e)e.textContent=v[id]==null?'–':plus(v[id])}const o=$('out');if(o)o.textContent=status()};
