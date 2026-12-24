@@ -31,6 +31,11 @@ input{height:48px;width:100%;border:2px solid var(--line);border-radius:12px;bac
 .taps.more button{min-height:max(112px,min(170px,calc((100dvh - 300px)/3)));padding:10px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:space-between;align-items:center;text-align:left}.taps.more b{grid-column:1/-1;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.taps button:active{filter:brightness(.88)}.taps button:last-child:nth-child(odd){grid-column:1/-1}
 .taps b{font-size:20px;line-height:1.2;overflow-wrap:anywhere;max-width:100%}.taps .n{font-size:88px}.taps.more .n{font-size:52px}
 .taps em{font-style:normal;font-weight:700;background:#17131f;color:#fff;border-radius:99px;padding:8px 16px}
+.run{width:100%;background:var(--c);color:#17131f;border-radius:18px;padding:14px 16px;min-height:clamp(180px,30dvh,280px);display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 12px;text-align:left;user-select:none;-webkit-user-select:none}
+.run:active{filter:brightness(.88)}.run .n{font-size:112px;grid-row:span 2}.run b{font-size:17px;text-align:right;align-self:end;padding-bottom:10px}.run em{font-style:normal;font-weight:700;background:#17131f;color:#fff;border-radius:99px;padding:10px 18px;align-self:start;justify-self:end}
+.miss{width:100%;min-height:56px;margin:8px 0 16px;font-size:17px}
+.best{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}.best button{display:flex;align-items:center;gap:8px;padding:0 12px;height:52px;text-align:left;background:color-mix(in srgb,var(--c) 38%,#fff);color:#17131f;opacity:1}
+.best span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.best small{display:block;font-size:13px;font-weight:600}.best .n{font-size:28px}.best [aria-current=true]{background:var(--c)}
 .row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
 .sw{width:32px;height:44px;border-radius:7px;flex:none}
 .row .sw{width:44px;height:48px;padding:0;border-radius:10px;color:#17131f;display:grid;place-items:center}.row .sw svg{width:18px}
@@ -88,7 +93,16 @@ const load=()=>{try{const s=JSON.parse(localStorage.getItem(KEY));return s&&s.pl
 let S=load()||blank(),view=S.on?'board':'setup',draft=null,form=null,prev=null,tt,err='',pick=null;
 
 const pts=e=>e?e.m-2*e.l:null;
-const total=p=>S.rounds.reduce((t,r)=>t+(pts(r.s[p.id])??0),0);
+const streak=()=>S.mode==='streak';
+// Streak events: ok = one more in a row, pick = this player answers next, otherwise a mistake.
+function runs(){
+  const P=S.players,best={},turns={};let cur=P[0],n=0;
+  for(const e of S.rounds){const i=P.findIndex(p=>p.id===e.p);
+    if(e.pick){if(i>=0){cur=P[i];n=0}}
+    else if(e.ok){if(i>=0){cur=P[i];n++;best[e.p]=Math.max(best[e.p]||0,n)}}
+    else{if(i>=0)turns[e.p]=(turns[e.p]||0)+1;cur=P[(i+1)%P.length];n=0}}
+  return{best,turns,cur,n}}
+const total=p=>streak()?runs().best[p.id]||0:S.rounds.reduce((t,r)=>t+(pts(r.s[p.id])??0),0);
 const nm=(p,i)=>p.name.trim()||'Player '+(i+1);
 const ranked=()=>S.players.map((p,i)=>({p,name:nm(p,i),t:total(p)})).sort((a,b)=>b.t-a.t);
 const result=()=>{const r=ranked();if(!S.on||!r.length||!S.target||r[0].t<S.target)return null;return{top:r.filter(x=>x.t===r[0].t),t:r[0].t}};
@@ -99,7 +113,7 @@ const keep=()=>{try{sessionStorage.setItem(KEY,JSON.stringify({view,draft,form})
 function toast(m){const t=$('toast');t.firstElementChild.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,7000)}
 function ask(h,p,ok,fn){const d=$('dlg');d.querySelector('h2').textContent=h;d.querySelector('p').textContent=p;d.querySelector('.go').textContent=ok;d.returnValue='no';d.onclose=()=>d.returnValue==='yes'&&fn();d.showModal()}
 
-function openSetup(){form={target:S.target,players:copy(S.players)};view='setup'}
+function openSetup(){form={target:S.target,mode:S.mode||'points',players:copy(S.players)};view='setup'}
 function openRound(id){const r=S.rounds.find(r=>r.id===id);draft={id:r?id:null,s:{}};
   S.players.forEach(p=>{const e=r&&r.s[p.id];draft.s[p.id]={m:e?e.m:'',l:e?e.l:''}});view='round'}
 
@@ -111,8 +125,9 @@ function setup(){
   ${F.players.map((p,i)=>`<div class="row"><button class="sw" id="c-${p.id}" data-a="pick" data-id="${p.id}" style="background:${COL[p.c]}" aria-expanded="${pick===p.id}" aria-label="Colour of ${esc(nm(p,i))}: ${CN[p.c]}. Change"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${pick===p.id?'M4 11l5-5 5 5':'M4 7l5 5 5-5'}"/></svg></button><input id="p-${p.id}" data-p="${i}" value="${esc(p.name)}" placeholder="Player ${i+1}" aria-label="Name of player ${i+1}" maxlength="24" autocomplete="off" autocapitalize="words" enterkeyhint="next">${F.players.length>2?`<button class="x" data-a="rm" data-i="${i}" aria-label="Remove ${esc(nm(p,i))}">×</button>`:''}</div>${pick===p.id?`<div class="pal" role="group" aria-label="Colour for ${esc(nm(p,i))}">${COL.map((c,k)=>{const o=F.players.findIndex(q=>q.c===k&&q!==p);return `<button data-a="colour" data-c="${k}" style="--c:${c}" aria-pressed="${p.c===k}" aria-label="${CN[k]}${o<0?'':', used by '+esc(nm(F.players[o],o))+', swap'}">${o<0?'':esc([...nm(F.players[o],o)][0].toUpperCase())}</button>`}).join('')}</div>`:''}`).join('')}
   ${pick&&F.players.some(p=>p.id===pick)?'<p>A letter marks a colour in use. Choose it to swap.</p>':''}
   ${F.players.length<12?'<button data-a="add">Add player</button>':''}
-  <h3 id="tl">Points to win</h3><div class="chips" role="group" aria-labelledby="tl">${G.targets.map(n=>`<button data-a="target" data-n="${n}" aria-pressed="${F.target==n}">${n||'No limit'}</button>`).join('')}
-  <input id="target" type="text" inputmode="numeric" maxlength="4" value="${F.target==0?'':esc(F.target)}" placeholder="Other" aria-label="Custom target"></div>
+  ${!G.tap?'':S.on?`<h3>Mode</h3><p>${streak()?'Most in a row':'Points'}. End this game to change the mode.</p>`:`<h3 id="ml">Mode</h3><div class="chips" role="group" aria-labelledby="ml">${[['points','Points'],['streak','Most in a row']].map(([k,t])=>`<button data-a="mode" data-m="${k}" aria-pressed="${(F.mode||'points')===k}">${t}</button>`).join('')}</div><p style="margin-top:8px">${F.mode==='streak'?'One player answers until they make a mistake. The longest run wins.':'Each right answer gives 1 point. The highest score wins.'}</p>`}
+  ${F.mode==='streak'?'':`<h3 id="tl">Points to win</h3><div class="chips" role="group" aria-labelledby="tl">${G.targets.map(n=>`<button data-a="target" data-n="${n}" aria-pressed="${F.target==n}">${n||'No limit'}</button>`).join('')}
+  <input id="target" type="text" inputmode="numeric" maxlength="4" value="${F.target==0?'':esc(F.target)}" placeholder="Other" aria-label="Custom target"></div>`}
   <p class="err" id="err" role="alert">${esc(err)}</p>
   ${!S.on&&w.length?`<h3>Games won</h3><table>${w.map(([n,c])=>`<tr><td>${esc(n)}</td><td>${c}</td></tr>`).join('')}</table>`:''}
   <div class="bar">${S.on?'<button data-a="back">Cancel</button><button class="go" data-a="saveSetup">Save</button>':'<button class="go" data-a="start">Start game</button>'}</div>
@@ -125,8 +140,17 @@ function tapBoard(){
   <div class="taps ${S.players.length>2?'more':''}">${S.players.map((p,i)=>`<button id="t-${p.id}" data-a="tap" data-p="${p.id}" style="--c:${COL[p.c]}" aria-label="One point to ${esc(nm(p,i))}, now ${total(p)}"><b>${esc(nm(p,i))}</b><span class="n">${total(p)}</span><em>+1${S.players.length>2?'':' point'}</em></button>`).join('')}</div>
   <div class="bar">${n?'<button data-a="untap">Undo last point</button>':''}<button class="go" data-a="${res?'rematch':'end'}">${res?'New game':'End game'}</button></div>`}
 
+function streakBoard(){
+  const {best,turns,cur,n}=runs(),P=S.players,ci=P.indexOf(cur),R=ranked(),top=R[0].t,led=R.filter(x=>x.t===top),name=nm(cur,ci),nx=(ci+1)%P.length;
+  const goal=!top?'Set the first result':n>=top&&led.length===1&&led[0].p===cur?'In the lead':n===top?'Level with the best':`${top+1-n} more to lead`;
+  return `<h2>${esc(name)} answers</h2><p>${!top?'Answer wrong, within 1–2 seconds.':led.length===1?esc(led[0].name)+' leads with '+top+' in a row.':'Shared lead with '+top+' in a row.'}</p>
+  <button class="run" id="run" data-a="hit" style="--c:${COL[cur.c]}" aria-label="${esc(name)}, ${n} in a row. Add one"><span class="n">${n}</span><b>${goal}</b><em>+1 in a row</em></button>
+  <button class="miss" data-a="miss">Mistake. Next: ${esc(nm(P[nx],nx))}</button>
+  <div class="best">${P.map((p,i)=>`<button data-a="who" data-p="${p.id}" style="--c:${COL[p.c]}" aria-current="${p===cur}" ${n?'disabled':''}><span>${esc(nm(p,i))}<small>${turns[p.id]||0} ${turns[p.id]===1?'turn':'turns'}</small></span><span class="n" style="flex:none">${best[p.id]||0}</span></button>`).join('')}</div>
+  <div class="bar">${S.rounds.length?'<button data-a="untap">Undo</button>':''}<button class="go" data-a="end">End game</button></div>`}
+
 function board(){
-  if(G.tap)return tapBoard();
+  if(G.tap)return streak()?streakBoard():tapBoard();
   const R=ranked(),res=result(),last=S.rounds[S.rounds.length-1],one=res&&res.top.length===1;
   return `${one?`<div class="win"><h2>${esc(res.top[0].name)} wins</h2><p>${res.t} points after ${S.rounds.length} round${S.rounds.length>1?'s':''}</p></div>`
    :res?`<div class="win"><h2>Tied at ${res.t}</h2><p>Play one more round to decide it.</p></div>`
@@ -149,11 +173,12 @@ function fail(m,id){err=m;$('err').textContent=m;const e=id&&$(id);if(e){e.focus
 function go(v){view=v;pick=null;err='';draft=null;form=null;draw(true)}
 
 function checkSetup(){
+  if(!G.tap)delete form.mode;else if(form.mode==='streak')form.target=0;
   const t=+form.target,seen={};
   if(!Number.isInteger(t)||t<(G.tap?0:1))return fail('Enter a target of 1 or more.','target'),false;
   for(let i=0;i<form.players.length;i++){const p=form.players[i],k=nm(p,i).toLowerCase();if(seen[k])return fail(`Two players are called ${nm(p,i)}.`,'p-'+p.id),false;seen[k]=1}
   form.players.forEach((p,i)=>p.name=nm(p,i));form.target=t;return true}
-function archive(n){const r=result()||(G.tap&&S.rounds.length?(x=>({t:x[0].t,top:x.filter(y=>y.t===x[0].t)}))(ranked()):null);if(r&&r.top.length===1)n.log=[...n.log,{at:Date.now(),target:n.target,win:[r.top[0].name],score:r.t}].slice(-200)}
+function archive(n){const r=result()||(G.tap&&S.rounds.length?(x=>({t:x[0].t,top:x.filter(y=>y.t===x[0].t)}))(ranked()):null);if(r&&r.top.length===1)n.log=[...n.log,{at:Date.now(),target:n.target,win:[r.top[0].name],score:r.t,mode:n.mode||'points'}].slice(-200)}
 
 const act={
   add(){const used=form.players.map(p=>p.c),p={id:uid(),name:'',c:COL.findIndex((_,i)=>!used.includes(i))};form.players.push(p);draw();$('p-'+p.id).focus()},
@@ -180,8 +205,15 @@ const act={
   rematch(){const n=copy(S);archive(n);n.rounds=[];n.on=false;commit(n,'Ready for a new game');go('setup')},
   game(b){if(b.dataset.g===gid)return;gid=b.dataset.g;G=GAMES[gid];KEY=G.key;try{localStorage.setItem('score-game',gid)}catch{}prev=null;$('toast').hidden=true;S=load()||blank();go(S.on?'board':'setup')},
   tap(b){const n=copy(S);n.rounds.push({id:uid(),s:{[b.dataset.p]:{m:1,l:0}}});const had=result();commit(n);$('toast').hidden=true;draw(!had&&!!result());$('t-'+b.dataset.p)?.focus({preventScroll:true})},
+  mode(b){form.mode=b.dataset.m;err='';draw()},
+  ev(e){const n=copy(S);n.rounds.push({id:uid(),...e});commit(n);$('toast').hidden=true;draw()},
+  hit(){act.ev({p:runs().cur.id,ok:1});$('run').focus({preventScroll:true})},
+  miss(){act.ev({p:runs().cur.id})},
+  who(b){if(!runs().n&&runs().cur.id!==b.dataset.p)act.ev({p:b.dataset.p,pick:1})},
   untap(){const n=copy(S);n.rounds.pop();commit(n);draw()},
-  end(){if(G.tap){const R=ranked(),w=R[0].t>R[1].t;return ask('End this game?',!S.rounds.length?'No points yet. Player names stay.':w?`${R[0].name} wins ${R[0].t}–${R[1].t}. The win is added to Games won.`:`It is a draw at ${R[0].t}, so no win is added.`,'End game',act.rematch)}
+  end(){if(G.tap&&streak()){const {turns}=runs(),R=ranked(),t=S.players.map(p=>turns[p.id]||0),w=R[0].t>R[1].t;
+      return ask('End this game?',(!R[0].t?'No results yet. Player names stay.':w?`${R[0].name} wins with ${R[0].t} in a row. The win is added to Games won.`:`It is a draw at ${R[0].t} in a row, so no win is added.`)+(R[0].t&&Math.min(...t)!==Math.max(...t)?' Not everyone has had the same number of turns.':''),'End game',act.rematch)}
+    if(G.tap){const R=ranked(),w=R[0].t>R[1].t;return ask('End this game?',!S.rounds.length?'No points yet. Player names stay.':w?`${R[0].name} wins ${R[0].t}–${R[1].t}. The win is added to Games won.`:`It is a draw at ${R[0].t}, so no win is added.`,'End game',act.rematch)}
     ask('End this game?',result()?'The result is kept under Games won.':'The rounds are cleared. Player names stay.','End game',act.rematch)},
   undo(){if(!prev)return;const n=prev;prev=null;S=Object.assign(copy(n),{at:Math.max(Date.now(),S.at+1)});store();$('toast').hidden=true;go(S.on?'board':'setup')}
 };

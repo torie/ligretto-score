@@ -17,7 +17,10 @@ Each card in the middle gives 1 point. Each card left in the Ligretto pile costs
 
 ### Omvendt Spillet
 
-Tap a player to give 1 point for a right answer. A target is optional. Without a target, the player with the most points wins when you end the game.
+There are two modes. Choose the mode before you start a game.
+
+- **Points:** tap a player to give 1 point for a right answer. A target is optional. Without a target, the player with the most points wins when you end the game.
+- **Most in a row:** one player answers until that player makes a mistake. Then the next player answers. The player with the longest run wins when you end the game.
 
 ## Run locally
 
