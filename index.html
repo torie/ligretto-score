@@ -25,6 +25,12 @@ button:focus-visible,input:focus-visible{outline:3px solid #2f8cff;outline-offse
 input{height:48px;width:100%;border:2px solid var(--line);border-radius:12px;background:var(--bg);padding:0 12px}
 .go{background:var(--ink);color:var(--bg);font-size:18px;font-weight:700;min-height:56px;flex:1}
 .bar{position:sticky;bottom:0;display:flex;gap:8px;background:var(--bg);padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px));margin-top:20px}
+#games{display:flex;flex:1;gap:4px}#games button{font:400 20px/1 "Lilita One",Figtree,sans-serif;background:none;color:var(--dim);padding:0 12px}#games [aria-pressed=true]{background:var(--ink);color:var(--bg)}#games[hidden]{display:none}
+.taps{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.taps button{background:var(--c);color:#17131f;border-radius:18px;padding:16px 10px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:8px;min-height:max(260px,46dvh);user-select:none;-webkit-user-select:none}
+.taps.more button{min-height:150px;padding:12px 10px}.taps button:active{filter:brightness(.88)}.taps button:last-child:nth-child(odd){grid-column:1/-1}
+.taps b{font-size:20px;line-height:1.2;overflow-wrap:anywhere;max-width:100%}.taps .n{font-size:88px}.taps.more .n{font-size:52px}
+.taps em{font-style:normal;font-weight:700;background:#17131f;color:#fff;border-radius:99px;padding:8px 16px}
 .row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
 .sw{width:32px;height:44px;border-radius:7px;flex:none}
 .x{width:44px;padding:0;flex:none;font-size:20px}
@@ -55,18 +61,25 @@ td button{padding:0 10px;min-height:36px;font-size:14px;white-space:nowrap}
 dialog{border:0;border-radius:18px;background:var(--bg);color:var(--ink);padding:20px;width:min(360px,calc(100vw - 32px))}dialog::backdrop{background:#0009}dialog h2{font-size:26px;margin:0 0 8px}dialog .row{margin:0}dialog button{flex:1}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
-<header id="top"><h1>Ligretto</h1><button id="menu" hidden>Players and target</button></header>
+<header id="top"><nav id="games" aria-label="Game"></nav><button id="menu" hidden aria-label="Players and target">Setup</button></header>
 <main id="app"></main>
 <div id="toast" role="status" hidden><span></span><button data-a="undo">Undo</button></div>
 <dialog id="dlg"><h2></h2><p></p><div class="row"><button value="no">Cancel</button><button class="go" value="yes"></button></div></dialog>
 <script>
 {
 const COL=['#ff6a5a','#ffd02e','#55adff','#4ed07e','#ff9a3d','#c08bff','#ff8cc3','#3fd3cf','#b9dd3a','#d9ab7c','#9fb0ff','#b8b4c0'];
-const KEY='ligretto-v1',$=i=>document.getElementById(i),app=$('app');
+// tap: one point per tap. targets: presets, where 0 means no limit.
+const GAMES={
+  ligretto:{name:'Ligretto',key:'ligretto-v1',target:99,targets:[50,99,150]},
+  omvendt:{name:'Omvendt',key:'omvendt-v1',target:0,targets:[0,5,10,20],tap:true}
+};
+let gid='ligretto';try{const g=localStorage.getItem('score-game');if(GAMES[g])gid=g}catch{}
+let G=GAMES[gid],KEY=G.key;
+const $=i=>document.getElementById(i),app=$('app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const uid=()=>Math.random().toString(36).slice(2,9),copy=o=>JSON.parse(JSON.stringify(o));
 const fmt=n=>n<0?'\u2212'+-n:''+n,plus=n=>n>0?'+'+n:fmt(n);
-const blank=()=>({at:0,on:false,target:99,players:[0,1].map(c=>({id:uid(),name:'',c})),rounds:[],log:[]});
+const blank=()=>({at:0,on:false,target:G.target,players:[0,1].map(c=>({id:uid(),name:'',c})),rounds:[],log:[]});
 const load=()=>{try{const s=JSON.parse(localStorage.getItem(KEY));return s&&s.players?s:null}catch{return null}};
 let S=load()||blank(),view=S.on?'board':'setup',draft=null,form=null,prev=null,tt,err='';
 
@@ -74,7 +87,7 @@ const pts=e=>e?e.m-2*e.l:null;
 const total=p=>S.rounds.reduce((t,r)=>t+(pts(r.s[p.id])??0),0);
 const nm=(p,i)=>p.name.trim()||'Player '+(i+1);
 const ranked=()=>S.players.map((p,i)=>({p,name:nm(p,i),t:total(p)})).sort((a,b)=>b.t-a.t);
-const result=()=>{const r=ranked();if(!S.on||!r.length||r[0].t<S.target)return null;return{top:r.filter(x=>x.t===r[0].t),t:r[0].t}};
+const result=()=>{const r=ranked();if(!S.on||!r.length||!S.target||r[0].t<S.target)return null;return{top:r.filter(x=>x.t===r[0].t),t:r[0].t}};
 
 function commit(next,msg){prev=copy(S);S=next;S.at=Math.max(Date.now(),prev.at+1);store();if(msg)toast(msg)}
 function store(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch{toast('Could not save on this device')}}
@@ -93,14 +106,22 @@ function setup(){
   <p>${S.on?'Scores stay as they are. New players start at 0.':'2 to 12 players.'}</p>
   ${F.players.map((p,i)=>`<div class="row"><span class="sw" style="background:${COL[p.c]}"></span><input id="p-${p.id}" data-p="${i}" value="${esc(p.name)}" placeholder="Player ${i+1}" aria-label="Name of player ${i+1}" maxlength="24" autocomplete="off" autocapitalize="words" enterkeyhint="next">${F.players.length>2?`<button class="x" data-a="rm" data-i="${i}" aria-label="Remove ${esc(nm(p,i))}">×</button>`:''}</div>`).join('')}
   ${F.players.length<12?'<button data-a="add">Add player</button>':''}
-  <h3 id="tl">Points to win</h3><div class="chips" role="group" aria-labelledby="tl">${[50,99,150].map(n=>`<button data-a="target" data-n="${n}" aria-pressed="${F.target==n}">${n}</button>`).join('')}
-  <input id="target" type="text" inputmode="numeric" maxlength="4" value="${esc(F.target)}" aria-label="Custom target"></div>
+  <h3 id="tl">Points to win</h3><div class="chips" role="group" aria-labelledby="tl">${G.targets.map(n=>`<button data-a="target" data-n="${n}" aria-pressed="${F.target==n}">${n||'No limit'}</button>`).join('')}
+  <input id="target" type="text" inputmode="numeric" maxlength="4" value="${F.target==0?'':esc(F.target)}" placeholder="Other" aria-label="Custom target"></div>
   <p class="err" id="err" role="alert">${esc(err)}</p>
   ${!S.on&&w.length?`<h3>Games won</h3><table>${w.map(([n,c])=>`<tr><td>${esc(n)}</td><td>${c}</td></tr>`).join('')}</table>`:''}
   <div class="bar">${S.on?'<button data-a="back">Cancel</button><button class="go" data-a="saveSetup">Save</button>':'<button class="go" data-a="start">Start game</button>'}</div>
   ${S.on?'<button data-a="end">End this game</button>':''}`}
 
+function tapBoard(){
+  const R=ranked(),res=result(),n=S.rounds.length,lead=R[0].t>R[1].t;
+  return `${res?`<div class="win"><h2>${esc(res.top[0].name)} wins</h2><p>First to ${S.target} points</p></div>`
+   :`<h2>${!n?'Who gets the point?':lead?esc(R[0].name)+' leads':'All square'}</h2><p>Tap a player for each right answer.${S.target?' First to '+S.target+' wins.':''}</p>`}
+  <div class="taps ${S.players.length>2?'more':''}">${S.players.map((p,i)=>`<button id="t-${p.id}" data-a="tap" data-p="${p.id}" style="--c:${COL[p.c]}" aria-label="One point to ${esc(nm(p,i))}, now ${total(p)}"><b>${esc(nm(p,i))}</b><span class="n">${total(p)}</span><em>+1 point</em></button>`).join('')}</div>
+  <div class="bar">${n?'<button data-a="untap">Undo last point</button>':''}<button class="go" data-a="${res?'rematch':'end'}">${res?'New game':'End game'}</button></div>`}
+
 function board(){
+  if(G.tap)return tapBoard();
   const R=ranked(),res=result(),last=S.rounds[S.rounds.length-1],one=res&&res.top.length===1;
   return `${one?`<div class="win"><h2>${esc(res.top[0].name)} wins</h2><p>${res.t} points after ${S.rounds.length} round${S.rounds.length>1?'s':''}</p></div>`
    :res?`<div class="win"><h2>Tied at ${res.t}</h2><p>Play one more round to decide it.</p></div>`
@@ -118,16 +139,16 @@ function round(){
   <p class="err" id="err" role="alert">${esc(err)}</p>
   <div class="bar"><button data-a="back">Cancel</button>${draft.id?'<button data-a="del">Delete</button>':''}<button class="go" data-a="saveRound">Save round</button></div>`}
 
-function draw(top){$('menu').hidden=view!=='board';app.innerHTML=view==='setup'?setup():view==='round'?round():board();if(top)scrollTo(0,0)}
+function draw(top){$('games').hidden=view==='round';$('games').innerHTML=Object.entries(GAMES).map(([k,g])=>`<button data-a="game" data-g="${k}" aria-pressed="${k===gid}">${g.name}</button>`).join('');$('menu').hidden=view!=='board';app.innerHTML=view==='setup'?setup():view==='round'?round():board();if(top)scrollTo(0,0)}
 function fail(m,id){err=m;$('err').textContent=m;const e=id&&$(id);if(e){e.focus();e.scrollIntoView({block:'center'})}}
 function go(v){view=v;err='';draft=null;form=null;draw(true)}
 
 function checkSetup(){
   const t=+form.target,seen={};
-  if(!Number.isInteger(t)||t<1)return fail('Enter a target of 1 or more.','target'),false;
+  if(!Number.isInteger(t)||t<(G.tap?0:1))return fail('Enter a target of 1 or more.','target'),false;
   for(let i=0;i<form.players.length;i++){const p=form.players[i],k=nm(p,i).toLowerCase();if(seen[k])return fail(`Two players are called ${nm(p,i)}.`,'p-'+p.id),false;seen[k]=1}
   form.players.forEach((p,i)=>p.name=nm(p,i));form.target=t;return true}
-function archive(n){const r=result();if(r&&r.top.length===1)n.log=[...n.log,{at:Date.now(),target:n.target,win:[r.top[0].name],score:r.t}].slice(-200)}
+function archive(n){const r=result()||(G.tap&&S.rounds.length?(x=>({t:x[0].t,top:x.filter(y=>y.t===x[0].t)}))(ranked()):null);if(r&&r.top.length===1)n.log=[...n.log,{at:Date.now(),target:n.target,win:[r.top[0].name],score:r.t}].slice(-200)}
 
 const act={
   add(){const used=form.players.map(p=>p.c),p={id:uid(),name:'',c:COL.findIndex((_,i)=>!used.includes(i))};form.players.push(p);draw();$('p-'+p.id).focus()},
@@ -150,7 +171,11 @@ const act={
     if(S.players.every(p=>+draft.s[p.id].l>0))ask('Nobody emptied their pile?','That happens only if the round got stuck. Otherwise, check the cards left.','Save anyway',save);else save()},
   del(){const n=copy(S);n.rounds=n.rounds.filter(r=>r.id!==draft.id);commit(n,'Round deleted');go('board')},
   rematch(){const n=copy(S);archive(n);n.rounds=[];n.on=false;commit(n,'Ready for a new game');go('setup')},
-  end(){ask('End this game?',result()?'The result is kept under Games won.':'The rounds are cleared. Player names stay.','End game',act.rematch)},
+  game(b){if(b.dataset.g===gid)return;gid=b.dataset.g;G=GAMES[gid];KEY=G.key;try{localStorage.setItem('score-game',gid)}catch{}prev=null;$('toast').hidden=true;S=load()||blank();go(S.on?'board':'setup')},
+  tap(b){const n=copy(S);n.rounds.push({id:uid(),s:{[b.dataset.p]:{m:1,l:0}}});const had=result();commit(n);$('toast').hidden=true;draw(!had&&!!result());$('t-'+b.dataset.p)?.focus({preventScroll:true})},
+  untap(){const n=copy(S);n.rounds.pop();commit(n);draw()},
+  end(){if(G.tap){const R=ranked(),w=R[0].t>R[1].t;return ask('End this game?',!S.rounds.length?'No points yet. Player names stay.':w?`${R[0].name} wins ${R[0].t}–${R[1].t}. The win is added to Games won.`:`It is a draw at ${R[0].t}, so no win is added.`,'End game',act.rematch)}
+    ask('End this game?',result()?'The result is kept under Games won.':'The rounds are cleared. Player names stay.','End game',act.rematch)},
   undo(){if(!prev)return;const n=prev;prev=null;S=Object.assign(copy(n),{at:Math.max(Date.now(),S.at+1)});store();$('toast').hidden=true;go(S.on?'board':'setup')}
 };
 const show=id=>$('v-'+id).textContent=plus(val(draft.s[id]));

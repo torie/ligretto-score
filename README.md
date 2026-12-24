@@ -1,6 +1,6 @@
 # Ligretto score keeper
 
-A score keeper for the card game Ligretto. It runs in the browser, works offline, and keeps scores on the device.
+A score keeper for the card games Ligretto and Omvendt Spillet. It runs in the browser, works offline, and keeps scores on the device.
 
 ## Install on an iPhone
 
@@ -9,7 +9,15 @@ A score keeper for the card game Ligretto. It runs in the browser, works offline
 
 ## Scoring
 
+Each game keeps its own players, scores and wins.
+
+### Ligretto
+
 Each card in the middle gives 1 point. Each card left in the Ligretto pile costs 2 points. The first player to reach the target wins. The default target is 99.
+
+### Omvendt Spillet
+
+Tap a player to give 1 point for a right answer. A target is optional. Without a target, the player with the most points wins when you end the game.
 
 ## Run locally
 
