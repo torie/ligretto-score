@@ -9,7 +9,7 @@ A score keeper for the card games Ligretto and Omvendt Spillet. It runs in the b
 
 ## Scoring
 
-Each game keeps its own players, scores and wins.
+Each game keeps its own players and scores. Ligretto also counts the games won.
 
 ### Ligretto
 

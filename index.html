@@ -135,7 +135,7 @@ function setup(){
   <input id="limit" type="text" inputmode="numeric" maxlength="2" value="${+F.limit||''}" placeholder="Other" aria-label="Custom number of rounds"></div><p style="margin-top:8px">Everyone answers once per round. The winner is announced after the last round.</p>`:`<h3 id="tl">Points to win</h3><div class="chips" role="group" aria-labelledby="tl">${G.targets.map(n=>`<button data-a="target" data-n="${n}" aria-pressed="${F.target==n}">${n||'No limit'}</button>`).join('')}
   <input id="target" type="text" inputmode="numeric" maxlength="4" value="${F.target==0?'':esc(F.target)}" placeholder="Other" aria-label="Custom target"></div>`}
   <p class="err" id="err" role="alert">${esc(err)}</p>
-  ${!S.on&&w.length?`<h3>Games won</h3><table>${w.map(([n,c])=>`<tr><td>${esc(n)}</td><td>${c}</td></tr>`).join('')}</table>`:''}
+  ${!G.tap&&!S.on&&w.length?`<h3>Games won</h3><table>${w.map(([n,c])=>`<tr><td>${esc(n)}</td><td>${c}</td></tr>`).join('')}</table>`:''}
   <div class="bar">${S.on?'<button data-a="back">Cancel</button><button class="go" data-a="saveSetup">Save</button>':'<button class="go" data-a="start">Start game</button>'}</div>
   ${S.on?'<button data-a="end">End this game</button>':''}`}
 
@@ -188,7 +188,7 @@ function checkSetup(){
   if(!Number.isInteger(t)||t<(G.tap?0:1))return fail('Enter a target of 1 or more.','target'),false;
   for(let i=0;i<form.players.length;i++){const p=form.players[i],k=nm(p,i).toLowerCase();if(seen[k])return fail(`Two players are called ${nm(p,i)}.`,'p-'+p.id),false;seen[k]=1}
   form.players.forEach((p,i)=>p.name=nm(p,i));form.target=t;return true}
-function archive(n){const r=result()||(G.tap&&S.rounds.length?(x=>({t:x[0].t,top:x.filter(y=>y.t===x[0].t)}))(ranked()):null);if(r&&r.top.length===1)n.log=[...n.log,{at:Date.now(),target:n.target,win:[r.top[0].name],score:r.t,mode:n.mode||'points'}].slice(-200)}
+function archive(n){if(G.tap)return;const r=result();if(r&&r.top.length===1)n.log=[...n.log,{at:Date.now(),target:n.target,win:[r.top[0].name],score:r.t}].slice(-200)}
 
 const act={
   add(){const used=form.players.map(p=>p.c),p={id:uid(),name:'',c:COL.findIndex((_,i)=>!used.includes(i))};form.players.push(p);draw();$('p-'+p.id).focus()},
@@ -224,8 +224,8 @@ const act={
   who(b){if(!runs().n&&runs().cur.id!==b.dataset.p)act.ev({p:b.dataset.p,pick:1})},
   untap(){const n=copy(S);n.rounds.pop();commit(n);draw()},
   end(){if(G.tap&&streak()){const {turns}=runs(),R=ranked(),t=S.players.map(p=>turns[p.id]||0),w=R[0].t>R[1].t;
-      return ask('End this game?',(!R[0].t?'No results yet. Player names stay.':w?`${R[0].name} wins with ${R[0].t} in a row. The win is added to Games won.`:`It is a draw at ${R[0].t} in a row, so no win is added.`)+(R[0].t&&Math.min(...t)!==Math.max(...t)?' Not everyone has had the same number of turns.':''),'End game',act.rematch)}
-    if(G.tap){const R=ranked(),w=R[0].t>R[1].t;return ask('End this game?',!S.rounds.length?'No points yet. Player names stay.':w?`${R[0].name} wins ${R[0].t}–${R[1].t}. The win is added to Games won.`:`It is a draw at ${R[0].t}, so no win is added.`,'End game',act.rematch)}
+      return ask('End this game?',(!R[0].t?'No results yet. Player names stay.':w?`${R[0].name} wins with ${R[0].t} in a row.`:`It is a draw at ${R[0].t} in a row, so nobody wins.`)+(R[0].t&&Math.min(...t)!==Math.max(...t)?' Not everyone has had the same number of turns.':''),'End game',act.rematch)}
+    if(G.tap){const R=ranked(),w=R[0].t>R[1].t;return ask('End this game?',!S.rounds.length?'No points yet. Player names stay.':w?`${R[0].name} wins ${R[0].t}–${R[1].t}.`:`It is a draw at ${R[0].t}, so nobody wins.`,'End game',act.rematch)}
     ask('End this game?',result()?'The result is kept under Games won.':'The rounds are cleared. Player names stay.','End game',act.rematch)},
   undo(){if(!prev)return;const n=prev;prev=null;S=Object.assign(copy(n),{at:Math.max(Date.now(),S.at+1)});store();$('toast').hidden=true;go(S.on?'board':'setup')}
 };
