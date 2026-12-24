@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Ligretto score keeper</title>
-<meta name="description" content="Score keeper for the card game Ligretto. Works offline; scores stay on your device.">
+<meta name="description" content="Score keeper for Ligretto, Omvendt Spillet, Amerikaner, Casino and other card games. Works offline; scores stay on your device.">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png"><link rel="apple-touch-icon" href="icon-180.png">
 <meta name="apple-mobile-web-app-title" content="Ligretto">
@@ -25,7 +25,13 @@ button:focus-visible,input:focus-visible{outline:3px solid #2f8cff;outline-offse
 input{height:48px;width:100%;border:2px solid var(--line);border-radius:12px;background:var(--bg);padding:0 12px}
 .go{background:var(--ink);color:var(--bg);font-size:18px;font-weight:700;min-height:56px;flex:1}
 .bar{position:sticky;bottom:0;display:flex;gap:8px;background:var(--bg);padding:12px 0 calc(12px + env(safe-area-inset-bottom,0px));margin-top:20px}
-#games{display:flex;flex:1;gap:4px}#games button{font:400 20px/1 "Lilita One",Figtree,sans-serif;background:none;color:var(--dim);padding:0 12px}#games [aria-pressed=true]{background:var(--ink);color:var(--bg)}#games[hidden]{display:none}
+#games{font:400 22px/1 "Lilita One",Figtree,sans-serif;display:flex;align-items:center;gap:8px;margin-right:auto}#games svg{width:16px;flex:none}#games[hidden]{display:none}
+.list{display:grid;gap:10px;margin-bottom:24px}.list button{background:var(--c);color:#17131f;border-radius:16px;padding:14px 16px;text-align:left;min-height:84px;font-weight:600}.list .n{display:block;font-size:26px;margin-bottom:4px}.list small{font-size:15px;line-height:1.3;display:block}
+.chips.c button[aria-pressed=true]{background:var(--c,var(--ink));color:#17131f;box-shadow:0 0 0 2px var(--bg),0 0 0 4px var(--ink)}.chips.c .plain[aria-pressed=true]{color:var(--bg)}
+.chips button{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fld{padding:12px 0;border-top:1px solid var(--line)}.fld h3{margin:0 0 8px;font-size:17px}.fld h3 small{font-weight:400;font-size:15px;color:var(--dim)}
+.out{background:var(--soft);border-radius:14px;padding:12px 14px;margin:0 0 12px;color:var(--ink);font-weight:600}
+.ln{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.ln .sw{width:22px;height:30px;border-radius:5px}.ln>div:not(.st){flex:1;font-weight:700;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ln small{display:block;font-weight:400;font-size:14px;color:var(--dim)}.ln .st{width:150px;flex:none}
 .taps{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .taps button{background:var(--c);color:#17131f;border-radius:18px;padding:16px 10px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:8px;min-height:max(260px,46dvh);user-select:none;-webkit-user-select:none}
 .taps.more button{min-height:max(112px,min(170px,calc((100dvh - 300px)/3)));padding:10px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:space-between;align-items:center;text-align:left}.taps.more b{grid-column:1/-1;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.taps button:active{filter:brightness(.88)}.taps button:last-child:nth-child(odd){grid-column:1/-1}
@@ -44,6 +50,7 @@ input{height:48px;width:100%;border:2px solid var(--line);border-radius:12px;bac
 .x{width:44px;padding:0;flex:none;font-size:20px}
 .chips{display:flex;gap:8px;flex-wrap:wrap}.chips button{min-width:60px}.chips [aria-pressed=true]{background:var(--ink);color:var(--bg)}.chips input{width:110px;height:44px}
 .err{color:var(--warn);font-weight:600;min-height:1.45em;margin:8px 0 0}
+#app:has(.bar .err) .bar{flex-wrap:wrap}.bar .err{flex:1 0 100%;margin:0;min-height:0}.bar .err:empty{display:none}
 #toast{position:fixed;left:16px;right:16px;bottom:96px;max-width:440px;margin:auto;background:var(--ink);color:var(--bg);border-radius:14px;padding:6px 6px 6px 16px;display:flex;align-items:center;gap:8px;z-index:5}
 #toast[hidden]{display:none}#toast span{flex:1}#toast button{background:#ffd02e;color:#17131f}
 .lane{position:relative;overflow:hidden;border-radius:14px;color:#17131f;height:76px;display:flex;align-items:center;gap:10px;padding:0 14px;margin-bottom:8px;background:color-mix(in srgb,var(--c) 30%,#fff)}
@@ -69,7 +76,7 @@ td button{padding:0 10px;min-height:36px;font-size:14px;white-space:nowrap}
 dialog{border:0;border-radius:18px;background:var(--bg);color:var(--ink);padding:20px;width:min(360px,calc(100vw - 32px))}dialog::backdrop{background:#0009}dialog h2{font-size:26px;margin:0 0 8px}dialog .row{margin:0}dialog button{flex:1}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
-<header id="top"><nav id="games" aria-label="Game"></nav><button id="menu" hidden aria-label="Players and target">Setup</button></header>
+<header id="top"><button id="games" data-a="list"></button><button id="menu" hidden aria-label="Players and target">Setup</button></header>
 <main id="app"></main>
 <div id="toast" role="status" hidden><span></span><button data-a="undo">Undo</button></div>
 <dialog id="dlg"><h2></h2><p></p><div class="row"><button value="no">Cancel</button><button class="go" value="yes"></button></div></dialog>
@@ -77,22 +84,27 @@ dialog{border:0;border-radius:18px;background:var(--bg);color:var(--ink);padding
 {
 const COL=['#ff6a5a','#ffd02e','#55adff','#4ed07e','#ff9a3d','#c08bff','#ff8cc3','#3fd3cf','#b9dd3a','#d9ab7c','#9fb0ff','#b8b4c0'];
 const CN=['Red','Yellow','Blue','Green','Orange','Purple','Pink','Turquoise','Lime','Brown','Periwinkle','Grey'];
-// tap: one point per tap. targets: presets, where 0 means no limit.
+// tap: one point per tap. targets: presets, where 0 means no limit. keys: numbers entered per player, with their maximum.
 const GAMES={
-  ligretto:{name:'Ligretto',key:'ligretto-v1',target:99,targets:[50,99,150]},
-  omvendt:{name:'Omvendt',key:'omvendt-v1',target:0,targets:[0,5,10,20],tap:true}
+  ligretto:{name:'Ligretto',info:'Cards in the middle against cards left',key:'ligretto-v1',target:99,targets:[50,99,150],keys:{m:40,l:10},wins:true},
+  omvendt:{name:'Omvendt',info:'Points, or most in a row',key:'omvendt-v1',target:0,targets:[0,5,10,20],tap:true,free:true},
+  amerikaner:{name:'Amerikaner',info:'Bid, partner and tricks',key:'amerikaner-v1',target:52,targets:[52,100],keys:{k:20},min:3,max:6,start:4},
+  casino:{name:'Casino',info:'Aces, spades, sweeps and the big ten',key:'casino-v1',target:21,targets:[11,16,21],keys:{a:4,w:30},max:4},
+  custom:{name:'Other game',info:'Enter plain points for any card game',key:'custom-v1',target:0,targets:[0,100,200,500],keys:{x:99999},free:true}
 };
+// Amerikaner: tricks per round for each number of players, and the lowest bid offered.
+const TRICKS={3:[16,17],4:[12,13],5:[10],6:[8,9]},LOW={16:7,17:7,12:5,13:5,10:4,8:3,9:3};
 let gid='ligretto';try{const g=localStorage.getItem('score-game');if(GAMES[g])gid=g}catch{}
 let G=GAMES[gid],KEY=G.key;
 const $=i=>document.getElementById(i),app=$('app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const uid=()=>Math.random().toString(36).slice(2,9),copy=o=>JSON.parse(JSON.stringify(o));
 const fmt=n=>n<0?'\u2212'+-n:''+n,plus=n=>n>0?'+'+n:fmt(n);
-const blank=()=>({at:0,on:false,target:G.target,players:[0,1].map(c=>({id:uid(),name:'',c})),rounds:[],log:[]});
+const blank=()=>({at:0,on:false,target:G.target,players:Array.from({length:G.start||2},(_,c)=>({id:uid(),name:'',c})),rounds:[],log:[]});
 const load=()=>{try{const s=JSON.parse(localStorage.getItem(KEY));return s&&s.players?s:null}catch{return null}};
 let S=load()||blank(),view=S.on?'board':'setup',draft=null,form=null,prev=null,tt,err='',pick=null;
 
-const pts=e=>e?e.m-2*e.l:null;
+const pts=e=>!e?null:e.v!=null?e.v:e.m-2*e.l;
 const streak=()=>S.mode==='streak';
 // Rounds in a streak game: each player answers once per round. 0 means no limit.
 const limit=()=>S.limit?S.limit+(S.extra||0):0;
@@ -109,8 +121,8 @@ function runs(){
   return{best,turns,cur,n,L,over,round:low+1,next:after(P.indexOf(cur)),last:!!L&&P.every(p=>(turns[p.id]||0)+(p===cur?1:0)>=L)}}
 const total=p=>streak()?runs().best[p.id]||0:S.rounds.reduce((t,r)=>t+(pts(r.s[p.id])??0),0);
 const nm=(p,i)=>p.name.trim()||'Player '+(i+1);
-const ranked=()=>S.players.map((p,i)=>({p,name:nm(p,i),t:total(p)})).sort((a,b)=>b.t-a.t);
-const result=()=>{const r=ranked();if(!S.on||!r.length||!S.target||r[0].t<S.target)return null;return{top:r.filter(x=>x.t===r[0].t),t:r[0].t}};
+const ranked=()=>S.players.map((p,i)=>({p,name:nm(p,i),t:total(p)})).sort((a,b)=>S.low?a.t-b.t:b.t-a.t);
+const result=()=>{const r=ranked();if(!S.on||!r.length||!S.target||Math.max(...r.map(x=>x.t))<S.target)return null;return{top:r.filter(x=>x.t===r[0].t),t:r[0].t}};
 
 function commit(next,msg){prev=copy(S);S=next;S.at=Math.max(Date.now(),prev.at+1);store();if(msg)toast(msg)}
 function store(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch{toast('Could not save on this device')}}
@@ -118,24 +130,35 @@ const keep=()=>{try{sessionStorage.setItem(KEY,JSON.stringify({view,draft,form})
 function toast(m){const t=$('toast');t.firstElementChild.textContent=m;t.hidden=false;clearTimeout(tt);tt=setTimeout(()=>t.hidden=true,7000)}
 function ask(h,p,ok,fn){const d=$('dlg');d.querySelector('h2').textContent=h;d.querySelector('p').textContent=p;d.querySelector('.go').textContent=ok;d.returnValue='no';d.onclose=()=>d.returnValue==='yes'&&fn();d.showModal()}
 
-function openSetup(){form={target:S.target,mode:S.mode||'points',limit:S.limit??(S.on?0:3),players:copy(S.players)};view='setup'}
-function openRound(id){const r=S.rounds.find(r=>r.id===id);draft={id:r?id:null,s:{}};
-  S.players.forEach(p=>{const e=r&&r.s[p.id];draft.s[p.id]={m:e?e.m:'',l:e?e.l:''}});view='round'}
+function openSetup(){form={target:S.target,mode:S.mode||'points',limit:S.limit??(S.on?0:3),low:!!S.low,title:S.title||'',tricks:S.tricks||0,soft:!!S.soft,cp:S.cp||1,sp:S.sp||1,last:S.last??true,players:copy(S.players)};view='setup'}
+function openRound(id){const r=S.rounds.find(r=>r.id===id);draft={id:r?id:null,s:{},d:copy(r?.d||{})};const d=draft.d;
+  if(gid==='amerikaner')d.T=d.T||S.tricks||TRICKS[S.players.length][0];
+  for(const k in d)if(['b','p','cards','spades','ten','two','last'].includes(k)&&d[k]!=='-'&&!S.players.some(p=>p.id===d[k]))delete d[k];
+  S.players.forEach(p=>{const e=r&&r.s[p.id];draft.s[p.id]=Object.fromEntries(Object.keys(G.keys).map(k=>[k,e?e[k]??'':'']))});view='round'}
+
+const seg=(a,o,v)=>`<div class="chips">${o.map(([k,t])=>`<button data-a="set" data-f="${a}" data-v="${k}" aria-pressed="${String(v)===String(k)}">${t}</button>`).join('')}</div>`;
+function rules(F){
+  if(gid==='amerikaner'){const T=TRICKS[F.players.length];if(!T.includes(F.tricks))F.tricks=T[0];
+    return `<h3>Tricks per round</h3>${seg('tricks',T.map(t=>[t,t]),F.tricks)}<h3>If the bid fails</h3>${seg('soft',[[0,'Both lose the bid'],[1,'Only the bidder loses']],+F.soft)}`}
+  if(gid==='casino')return `<h3>Most cards</h3>${seg('cp',[[1,'1 point'],[3,'3 points']],F.cp)}<h3>Most spades</h3>${seg('sp',[[1,'1 point'],[2,'2 points']],F.sp)}<h3>Last trick</h3>${seg('last',[[1,'1 point'],[0,'Not counted']],+F.last)}`;
+  if(gid==='custom')return `<h3><label for="title">Name of the game</label></h3><input id="title" value="${esc(F.title)}" maxlength="24" placeholder="Optional" autocomplete="off"><h3>Who wins?</h3>${seg('low',[[0,'Highest score'],[1,'Lowest score']],+F.low)}`;
+  return ''}
 
 function setup(){
   if(!form)openSetup();const F=form,wins={};
   S.log.forEach(g=>g.win.forEach(w=>wins[w]=(wins[w]||0)+1));const w=Object.entries(wins).sort((a,b)=>b[1]-a[1]);
   return `<h2>${S.on?'Players and target':'Who is playing?'}</h2>
-  <p>${S.on?'Scores stay as they are. New players start at 0.':'2 to 12 players.'}</p>
-  ${F.players.map((p,i)=>`<div class="row"><button class="sw" id="c-${p.id}" data-a="pick" data-id="${p.id}" style="background:${COL[p.c]}" aria-expanded="${pick===p.id}" aria-label="Colour of ${esc(nm(p,i))}: ${CN[p.c]}. Change"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${pick===p.id?'M4 11l5-5 5 5':'M4 7l5 5 5-5'}"/></svg></button><input id="p-${p.id}" data-p="${i}" value="${esc(p.name)}" placeholder="Player ${i+1}" aria-label="Name of player ${i+1}" maxlength="24" autocomplete="off" autocapitalize="words" enterkeyhint="next">${F.players.length>2?`<button class="x" data-a="rm" data-i="${i}" aria-label="Remove ${esc(nm(p,i))}">×</button>`:''}</div>${pick===p.id?`<div class="pal" role="group" aria-label="Colour for ${esc(nm(p,i))}">${COL.map((c,k)=>{const o=F.players.findIndex(q=>q.c===k&&q!==p);return `<button data-a="colour" data-c="${k}" style="--c:${c}" aria-pressed="${p.c===k}" aria-label="${CN[k]}${o<0?'':', used by '+esc(nm(F.players[o],o))+', swap'}">${o<0?'':esc([...nm(F.players[o],o)][0].toUpperCase())}</button>`}).join('')}</div>`:''}`).join('')}
+  <p>${S.on?'Scores stay as they are. New players start at 0.':`${G.min||2} to ${G.max||12} players${G.max===4?' or teams':''}.`}</p>
+  ${F.players.map((p,i)=>`<div class="row"><button class="sw" id="c-${p.id}" data-a="pick" data-id="${p.id}" style="background:${COL[p.c]}" aria-expanded="${pick===p.id}" aria-label="Colour of ${esc(nm(p,i))}: ${CN[p.c]}. Change"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${pick===p.id?'M4 11l5-5 5 5':'M4 7l5 5 5-5'}"/></svg></button><input id="p-${p.id}" data-p="${i}" value="${esc(p.name)}" placeholder="Player ${i+1}" aria-label="Name of player ${i+1}" maxlength="24" autocomplete="off" autocapitalize="words" enterkeyhint="next">${F.players.length>(G.min||2)?`<button class="x" data-a="rm" data-i="${i}" aria-label="Remove ${esc(nm(p,i))}">×</button>`:''}</div>${pick===p.id?`<div class="pal" role="group" aria-label="Colour for ${esc(nm(p,i))}">${COL.map((c,k)=>{const o=F.players.findIndex(q=>q.c===k&&q!==p);return `<button data-a="colour" data-c="${k}" style="--c:${c}" aria-pressed="${p.c===k}" aria-label="${CN[k]}${o<0?'':', used by '+esc(nm(F.players[o],o))+', swap'}">${o<0?'':esc([...nm(F.players[o],o)][0].toUpperCase())}</button>`}).join('')}</div>`:''}`).join('')}
   ${pick&&F.players.some(p=>p.id===pick)?'<p>A letter marks a colour in use. Choose it to swap.</p>':''}
-  ${F.players.length<12?'<button data-a="add">Add player</button>':''}
+  ${F.players.length<(G.max||12)?'<button data-a="add">Add player</button>':''}
+  ${rules(F)}
   ${!G.tap?'':S.on?`<h3>Mode</h3><p>${streak()?'Most in a row':'Points'}. End this game to change the mode.</p>`:`<h3 id="ml">Mode</h3><div class="chips" role="group" aria-labelledby="ml">${[['points','Points'],['streak','Most in a row']].map(([k,t])=>`<button data-a="mode" data-m="${k}" aria-pressed="${(F.mode||'points')===k}">${t}</button>`).join('')}</div><p style="margin-top:8px">${F.mode==='streak'?'One player answers until they make a mistake. The longest run wins.':'Each right answer gives 1 point. The highest score wins.'}</p>`}
   ${F.mode==='streak'?`<h3 id="rl">Rounds</h3><div class="chips" role="group" aria-labelledby="rl">${[1,3,5,0].map(n=>`<button data-a="limit" data-n="${n}" aria-pressed="${+F.limit===n}">${n||'No limit'}</button>`).join('')}
-  <input id="limit" type="text" inputmode="numeric" maxlength="2" value="${+F.limit||''}" placeholder="Other" aria-label="Custom number of rounds"></div><p style="margin-top:8px">Everyone answers once per round. The winner is announced after the last round.</p>`:`<h3 id="tl">Points to win</h3><div class="chips" role="group" aria-labelledby="tl">${G.targets.map(n=>`<button data-a="target" data-n="${n}" aria-pressed="${F.target==n}">${n||'No limit'}</button>`).join('')}
+  <input id="limit" type="text" inputmode="numeric" maxlength="2" value="${+F.limit||''}" placeholder="Other" aria-label="Custom number of rounds"></div><p style="margin-top:8px">Everyone answers once per round. The winner is announced after the last round.</p>`:`<h3 id="tl">${F.low?'Play until someone has':'Points to win'}</h3><div class="chips" role="group" aria-labelledby="tl">${G.targets.map(n=>`<button data-a="target" data-n="${n}" aria-pressed="${F.target==n}">${n||'No limit'}</button>`).join('')}
   <input id="target" type="text" inputmode="numeric" maxlength="4" value="${F.target==0?'':esc(F.target)}" placeholder="Other" aria-label="Custom target"></div>`}
   <p class="err" id="err" role="alert">${esc(err)}</p>
-  ${!G.tap&&!S.on&&w.length?`<h3>Games won</h3><table>${w.map(([n,c])=>`<tr><td>${esc(n)}</td><td>${c}</td></tr>`).join('')}</table>`:''}
+  ${G.wins&&!S.on&&w.length?`<h3>Games won</h3><table>${w.map(([n,c])=>`<tr><td>${esc(n)}</td><td>${c}</td></tr>`).join('')}</table>`:''}
   <div class="bar">${S.on?'<button data-a="back">Cancel</button><button class="go" data-a="saveSetup">Save</button>':'<button class="go" data-a="start">Start game</button>'}</div>
   ${S.on?'<button data-a="end">End this game</button>':''}`}
 
@@ -161,34 +184,101 @@ function streakBoard(){
 function board(){
   if(G.tap)return streak()?streakBoard():tapBoard();
   const R=ranked(),res=result(),last=S.rounds[S.rounds.length-1],one=res&&res.top.length===1;
-  return `${one?`<div class="win"><h2>${esc(res.top[0].name)} wins</h2><p>${res.t} points after ${S.rounds.length} round${S.rounds.length>1?'s':''}</p></div>`
-   :res?`<div class="win"><h2>Tied at ${res.t}</h2><p>Play one more round to decide it.</p></div>`
-   :`<h2>First to ${S.target}</h2><p>${S.rounds.length?'After round '+S.rounds.length:'Play a round, then enter everyone’s cards.'}</p>`}
-  <div class="${R.length>5?'many':''}">${R.map(x=>{const d=last&&pts(last.s[x.p.id]);return `<div class="lane" style="--c:${COL[x.p.c]}"><i style="width:${Math.max(0,Math.min(100,x.t/S.target*100))}%"></i><div class="who">${esc(x.name)}<small>${x.t>=S.target?'Target reached':S.target-x.t+' to go'}${d!=null?', last round '+plus(d):''}</small></div><div class="n">${fmt(x.t)}</div></div>`}).join('')}</div>
-  <div class="bar">${one?'<button data-a="round">Play on</button><button class="go" data-a="rematch">New game</button>':'<button class="go" data-a="round">Enter round '+(S.rounds.length+1)+'</button>'}</div>
+  const T=S.target,n=S.rounds.length,top=Math.max(1,...R.map(x=>x.t)),head=T?S.low?`Play to ${T}, lowest wins`:`First to ${T}`:S.low?'Lowest score wins':'Highest score wins',tt=gid==='custom'&&S.title;
+  const st=n?'After round '+n:gid==='ligretto'?'Play a round, then enter everyone’s cards.':'Play a round, then enter the result.';
+  return `${one?`<div class="win"><h2>${esc(res.top[0].name)} wins</h2><p>${fmt(res.t)} points after ${n} round${n>1?'s':''}</p></div>`
+   :res?`<div class="win"><h2>Tied at ${fmt(res.t)}</h2><p>Play one more round to decide it.</p></div>`
+   :`<h2>${esc(tt||head)}</h2><p>${tt?head+'. ':''}${st}</p>`}
+  <div class="${R.length>5?'many':''}">${R.map(x=>{const d=last&&pts(last.s[x.p.id]);return `<div class="lane" style="--c:${COL[x.p.c]}"><i style="width:${Math.max(0,Math.min(100,x.t/(T||top)*100))}%"></i><div class="who">${esc(x.name)}<small>${[T?x.t>=T?(S.low?'Limit reached':'Target reached'):T-x.t+(S.low?' left':' to go'):'',d!=null?'last round '+plus(d):''].filter(Boolean).join(', ')||'No rounds yet'}</small></div><div class="n">${fmt(x.t)}</div></div>`}).join('')}</div>
+  <div class="bar">${one?'<button data-a="round">Play on</button><button class="go" data-a="rematch">New game</button>':(!T&&n?'<button data-a="end">End game</button>':'')+'<button class="go" data-a="round">Enter round '+(n+1)+'</button>'}</div>
   ${S.rounds.length?`<h3>Rounds</h3><div class="scroll"><table><thead><tr><th>Round</th>${S.players.map((p,i)=>`<th><span style="--c:${COL[p.c]}">${esc(nm(p,i))}</span></th>`).join('')}</tr></thead><tbody>${S.rounds.map((r,i)=>`<tr><td><button data-a="edit" data-id="${r.id}" aria-label="Edit round ${i+1}">${i+1} Edit</button></td>${S.players.map(p=>{const v=pts(r.s[p.id]);return `<td>${v==null?'–':fmt(v)}</td>`}).join('')}</tr>`).reverse().join('')}</tbody></table></div>`:''}`}
 
-const val=e=>pts({m:+e.m||0,l:+e.l||0});
-function round(){
-  const i=draft.id?S.rounds.findIndex(r=>r.id===draft.id):S.rounds.length;
-  const st=(p,k,t,n)=>`<div><label for="${k}-${p.id}">${t}</label><div class="st"><button data-a="step" data-p="${p.id}" data-k="${k}" data-d="-1" aria-label="One fewer, ${esc(n)}">−</button><input id="${k}-${p.id}" data-e="${p.id}" data-k="${k}" type="text" inputmode="numeric" maxlength="2" placeholder="0" value="${draft.s[p.id][k]}"><button data-a="step" data-p="${p.id}" data-k="${k}" data-d="1" aria-label="One more, ${esc(n)}">+</button></div></div>`;
-  return `<h2>Round ${i+1}</h2><p>Each card in the middle gives 1 point. Each card left in the Ligretto pile costs 2.</p>
-  ${S.players.map((p,j)=>`<section class="ent"><header><span class="sw" style="background:${COL[p.c]}"></span><b>${esc(nm(p,j))}</b><span class="n" id="v-${p.id}">${plus(val(draft.s[p.id]))}</span></header><div class="two">${st(p,'m','In the middle',nm(p,j))}${st(p,'l','Left in pile',nm(p,j))}</div></section>`).join('')}
-  <p class="err" id="err" role="alert">${esc(err)}</p>
-  <div class="bar"><button data-a="back">Cancel</button>${draft.id?'<button data-a="del">Delete</button>':''}<button class="go" data-a="saveRound">Save round</button></div>`}
+// Points for the round being entered. A null value means that something is still missing.
+function calc(){
+  const d=draft.d,E=draft.s,P=S.players,N=(p,k)=>+E[p.id][k]||0,v={};
+  if(gid==='ligretto')P.forEach(p=>v[p.id]=N(p,'m')-2*N(p,'l'));
+  if(gid==='custom')P.forEach(p=>v[p.id]=N(p,'x'));
+  if(gid==='casino')P.forEach(p=>{const h=k=>d[k]===p.id?1:0;v[p.id]=h('cards')*S.cp+h('spades')*S.sp+h('ten')*2+h('two')+(S.last?h('last'):0)+N(p,'a')+N(p,'w')});
+  if(gid==='amerikaner'){
+    if(d.pass)P.forEach(p=>v[p.id]=0-N(p,'k'));
+    else{const o=deal();P.forEach(p=>v[p.id]=o.side.includes(p.id)?!o.need?null:o.ok?o.worth:p.id===d.b||!S.soft?-o.worth:0:N(p,'k'))}}
+  return v}
+// Amerikaner: the bidder's side takes every trick that the opponents did not take.
+function deal(){
+  const d=draft.d,all=d.bid==='A',side=[d.b,all?null:d.p].filter(x=>x&&x!=='-'),opp=S.players.filter(p=>!side.includes(p.id));
+  const lost=opp.reduce((t,p)=>t+(+draft.s[p.id].k||0),0),took=d.T-lost,need=all?d.T:+d.bid||0;
+  return{all,side,opp,lost,took,need,ok:took>=need,worth:all?52:need}}
+const who=id=>{const i=S.players.findIndex(p=>p.id===id);return i<0?'':nm(S.players[i],i)};
+function status(){
+  const d=draft.d,sum=k=>S.players.reduce((t,p)=>t+(+draft.s[p.id][k]||0),0);
+  if(gid==='casino')return `${sum('a')} of 4 aces entered`;
+  if(gid!=='amerikaner')return '';
+  if(d.pass)return `${sum('k')} of ${d.T} tricks entered`;
+  const o=deal();if(!d.b||!o.need||!o.all&&!d.p)return 'Choose the bidder, bid and partner.';
+  const n=o.side.map(who).join(' and ');
+  return o.took<0?`That is more than ${d.T} tricks.`:`${n} took ${o.took} of ${d.T} tricks. ${o.ok?'Bid made':'Bid failed'}.`}
 
-function draw(top){$('games').hidden=view==='round';$('games').innerHTML=Object.entries(GAMES).map(([k,g])=>`<button data-a="game" data-g="${k}" aria-pressed="${k===gid}">${g.name}</button>`).join('');$('menu').hidden=view!=='board';app.innerHTML=view==='setup'?setup():view==='round'?round():board();if(top)scrollTo(0,0)}
-function fail(m,id){err=m;$('err').textContent=m;const e=id&&$(id);if(e){e.focus();e.scrollIntoView({block:'center'})}}
+function round(){
+  const i=draft.id?S.rounds.findIndex(r=>r.id===draft.id):S.rounds.length,P=S.players,d=draft.d,v=calc();
+  const box=(p,k)=>{const n=esc(nm(p,P.indexOf(p)));return `<div class="st"><button data-a="step" data-p="${p.id}" data-k="${k}" data-d="-1" aria-label="One fewer, ${n}">−</button><input id="${k}-${p.id}" data-e="${p.id}" data-k="${k}" type="text" inputmode="numeric" maxlength="2" placeholder="0" aria-label="${{m:'In the middle',l:'Left in pile',k:'Tricks',a:'Aces',w:'Sweeps'}[k]}, ${n}" value="${draft.s[p.id][k]}"><button data-a="step" data-p="${p.id}" data-k="${k}" data-d="1" aria-label="One more, ${n}">+</button></div>`};
+  const sw=p=>`<span class="sw" style="background:${COL[p.c]}"></span>`,name=p=>esc(nm(p,P.indexOf(p))),big=p=>`<span class="n" id="v-${p.id}">${v[p.id]==null?'–':plus(v[p.id])}</span>`;
+  const two=(k,t,l,u)=>P.map(p=>`<section class="ent"><header>${sw(p)}<b>${name(p)}</b>${big(p)}</header><div class="two"><div><label>${t}</label>${box(p,k)}</div><div><label>${u}</label>${box(p,l)}</div></div></section>`).join('');
+  const line=(p,k)=>`<div class="ln">${sw(p)}<div>${name(p)}</div>${big(p)}${k?box(p,k):''}</div>`;
+  const ch=(f,t,sub,L,more=[])=>`<div class="fld" id="f-${f}"><h3>${t}${sub?` <small>${sub}</small>`:''}</h3><div class="chips c">${L.map(p=>`<button data-a="choose" data-f="${f}" data-v="${p.id}" style="--c:${COL[p.c]}" aria-pressed="${d[f]===p.id}">${name(p)}</button>`).join('')}${more.map(([k,n])=>`<button class="plain" data-a="choose" data-f="${f}" data-v="${k}" aria-pressed="${String(d[f])===String(k)}">${n}</button>`).join('')}</div></div>`;
+  const pt=n=>n===1?'1 point':n+' points';
+  let h='';
+  if(gid==='ligretto')h=`<p>Each card in the middle gives 1 point. Each card left in the Ligretto pile costs 2.</p>`+two('m','In the middle','l','Left in pile');
+  if(gid==='casino')h=ch('cards','Most cards',pt(S.cp),P,[['-','Tie']])+ch('spades','Most spades',pt(S.sp),P,[['-','Tie']])+ch('ten','Ten of diamonds','2 points',P)+ch('two','Two of spades','1 point',P)+(S.last?ch('last','Last trick','1 point',P):'')+`<div class="fld"><h3>Aces and sweeps <small>1 point each</small></h3></div>`+two('a','Aces','w','Sweeps');
+  if(gid==='custom')h=`<p>Use ± for minus points. An empty field counts as 0.</p>`+P.map(p=>`<div class="ln">${sw(p)}<div>${name(p)}<small>Total ${fmt(total(p))}</small></div><div class="st"><button data-a="neg" data-p="${p.id}" aria-label="Change sign, ${name(p)}">±</button><input id="x-${p.id}" data-e="${p.id}" data-k="x" type="text" inputmode="numeric" maxlength="6" placeholder="0" aria-label="Points, ${name(p)}" value="${draft.s[p.id].x}"></div></div>`).join('');
+  if(gid==='amerikaner'){const o=deal(),bids=[];for(let n=LOW[d.T];n<=d.T;n++)bids.push([n,n]);
+    h=`<div class="chips" style="margin:8px 0 12px"><button data-a="pass" data-v="" aria-pressed="${!d.pass}">Someone bid</button><button data-a="pass" data-v="1" aria-pressed="${!!d.pass}">Everyone passed</button></div>`
+     +(d.pass?`<p>Each trick costs 1 point. If you deal again when everyone passes, tap Cancel.</p>${P.map(p=>line(p,'k')).join('')}`
+     :ch('b','Bidder','',P)+ch('bid','Bid','',[],[...bids,['A','Amerikaner']])+(o.all?'':ch('p','Partner','',P.filter(p=>p.id!==d.b),[['-','None']]))
+      +(d.b?`<div class="fld"><h3>Tricks the others took</h3></div>${o.opp.map(p=>line(p,'k')).join('')}<div class="fld"><h3>Bidding side</h3></div>${P.filter(p=>o.side.includes(p.id)).map(p=>line(p)).join('')}`:''))}
+  return `<h2>Round ${i+1}</h2>${h}
+  ${status()?`<p class="out" id="out" role="status" style="margin-top:12px">${esc(status())}</p>`:''}
+  <div class="bar"><p class="err" id="err" role="alert">${esc(err)}</p><button data-a="back">Cancel</button>${draft.id?'<button data-a="del">Delete</button>':''}<button class="go" data-a="saveRound">Save round</button></div>`}
+
+// Returns false after it shows an error. Returns a question to ask first, or true.
+function checkRound(){
+  const P=S.players,d=draft.d,E=draft.s,sum=k=>P.reduce((t,p)=>t+(+E[p.id][k]||0),0);
+  if(gid==='ligretto'){
+    for(const p of P){const e=E[p.id],n=who(p.id);
+      if(e.m==='')return fail(`Enter the cards ${n} has in the middle. Use 0 for none.`,'m-'+p.id),false;
+      if(+e.l>10)return fail(`${n} can have at most 10 cards left in the pile.`,'l-'+p.id),false;
+      if(+e.m+ +e.l>40)return fail(`${n} has only 40 cards in total.`,'m-'+p.id),false}
+    if(P.every(p=>+E[p.id].l>0))return['Nobody emptied their pile?','That happens only if the round got stuck. Otherwise, check the cards left.']}
+  if(gid==='custom'&&P.every(p=>E[p.id].x===''))return fail('Enter points for at least one player.','x-'+P[0].id),false;
+  if(gid==='casino'){
+    for(const [k,t] of [['cards','the most cards'],['spades','the most spades'],['ten','the ten of diamonds'],['two','the two of spades'],['last','the last trick']])
+      if(!d[k]&&(k!=='last'||S.last))return fail(`Choose who got ${t}.`,'f-'+k),false;
+    if(sum('a')!==4)return fail(`The aces must add up to 4. Now they add up to ${sum('a')}.`,'a-'+P[0].id),false}
+  if(gid==='amerikaner'){
+    if(d.pass)return sum('k')===d.T||(fail(`The tricks must add up to ${d.T}. Now they add up to ${sum('k')}.`,'k-'+P[0].id),false);
+    if(!d.b)return fail('Choose the bidder.','f-b'),false;
+    if(!d.bid)return fail('Choose the bid.','f-bid'),false;
+    const o=deal();
+    if(!o.all&&!d.p)return fail('Choose the partner, or None.','f-p'),false;
+    if(o.took<0)return fail(`There are only ${d.T} tricks in a round.`,'k-'+o.opp[0].id),false;
+    if(!o.lost&&!o.all)return['No tricks for the others?',`This gives ${o.side.map(who).join(' and ')} all ${d.T} tricks.`]}
+  return true}
+
+function games(){
+  return `<h2>Choose a game</h2><p>Each game keeps its own players and scores.</p><div class="list">${Object.entries(GAMES).map(([k,g],i)=>{let s=null;try{s=k===gid?S:JSON.parse(localStorage.getItem(g.key))}catch{}
+    return `<button data-a="game" data-g="${k}" style="--c:${COL[i]}"><span class="n">${esc(k==='custom'&&s?.on&&s.title||g.name)}</span><small>${s?.on?'Game in progress: '+esc(s.players.map(p=>p.name).join(', ')):g.info}</small></button>`}).join('')}</div>`}
+
+function draw(top){if(view==='round'||view==='games')$('toast').hidden=true;$('games').hidden=view==='round'||view==='games';$('games').innerHTML=`${esc(G.name)}<svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7l5 5 5-5"/></svg>`;$('games').setAttribute('aria-label',G.name+'. Change game');$('menu').hidden=view!=='board';app.innerHTML=view==='games'?games():view==='setup'?setup():view==='round'?round():board();if(top)scrollTo(0,0)}
+function fail(m,id){err=m;$('err').textContent=m;const e=id&&$(id);if(e){if(e.matches('input'))e.focus();e.scrollIntoView({block:'center'})}}
 function go(v){view=v;pick=null;err='';draft=null;form=null;draw(true)}
 
 function checkSetup(){
   if(!G.tap)delete form.mode;else if(form.mode==='streak')form.target=0;
-  form.limit=+form.limit||0;
+  form.limit=+form.limit||0;form.title=(form.title||'').trim();
   const t=+form.target,seen={};
-  if(!Number.isInteger(t)||t<(G.tap?0:1))return fail('Enter a target of 1 or more.','target'),false;
+  if(!Number.isInteger(t)||t<(G.free?0:1))return fail('Enter a target of 1 or more.','target'),false;
   for(let i=0;i<form.players.length;i++){const p=form.players[i],k=nm(p,i).toLowerCase();if(seen[k])return fail(`Two players are called ${nm(p,i)}.`,'p-'+p.id),false;seen[k]=1}
   form.players.forEach((p,i)=>p.name=nm(p,i));form.target=t;return true}
-function archive(n){if(G.tap)return;const r=result();if(r&&r.top.length===1)n.log=[...n.log,{at:Date.now(),target:n.target,win:[r.top[0].name],score:r.t}].slice(-200)}
+function archive(n){if(!G.wins)return;const r=result();if(r&&r.top.length===1)n.log=[...n.log,{at:Date.now(),target:n.target,win:[r.top[0].name],score:r.t}].slice(-200)}
 
 const act={
   add(){const used=form.players.map(p=>p.c),p={id:uid(),name:'',c:COL.findIndex((_,i)=>!used.includes(i))};form.players.push(p);draw();$('p-'+p.id).focus()},
@@ -201,19 +291,24 @@ const act={
   back(){go(S.on?'board':'setup')},
   round(){err='';openRound();draw(true)},
   edit(b){err='';openRound(b.dataset.id);draw(true)},
-  step(b){const e=draft.s[b.dataset.p],k=b.dataset.k,i=$(k+'-'+b.dataset.p);e[k]=Math.max(0,Math.min(k==='m'?40:10,(+e[k]||0)+ +b.dataset.d));i.value=e[k];show(b.dataset.p)},
-  saveRound(){
-    for(let i=0;i<S.players.length;i++){const p=S.players[i],e=draft.s[p.id],n=nm(p,i);
-      if(e.m==='')return fail(`Enter the cards ${n} has in the middle. Use 0 for none.`,'m-'+p.id);
-      if(+e.l>10)return fail(`${n} can have at most 10 cards left in the pile.`,'l-'+p.id);
-      if(+e.m+ +e.l>40)return fail(`${n} has only 40 cards in total.`,'m-'+p.id)}
-    const save=()=>{const n=copy(S),s={};S.players.forEach(p=>s[p.id]={m:+draft.s[p.id].m,l:+draft.s[p.id].l||0});
-      const r=draft.id&&n.rounds.find(r=>r.id===draft.id);if(r)Object.assign(r.s,s);else n.rounds.push({id:uid(),s});
+  step(b){const e=draft.s[b.dataset.p],k=b.dataset.k,i=$(k+'-'+b.dataset.p);e[k]=Math.max(0,Math.min(G.keys[k],(+e[k]||0)+ +b.dataset.d));i.value=e[k];show()},
+  neg(b){const e=draft.s[b.dataset.p],i=$('x-'+b.dataset.p);if(e.x===''||!+e.x){i.focus();i.value=i.value==='-'?'':'-';e.x=''}else{e.x=-e.x;i.value=e.x}show()},
+  choose(b){const d=draft.d,{f,v}=b.dataset;d[f]=d[f]===v?undefined:v;if(d.p&&d.p===d.b)d.p=undefined;
+    if(gid==='amerikaner')deal().side.forEach(id=>draft.s[id].k='');err='';draw();app.querySelector(`[data-f="${f}"][data-v="${v}"]`)?.focus({preventScroll:true})},
+  pass(b){draft.d.pass=!!b.dataset.v;if(!draft.d.pass)deal().side.forEach(id=>draft.s[id].k='');err='';draw()},
+  set(b){const {f,v}=b.dataset;form[f]=['low','soft','last'].includes(f)?!!+v:+v;err='';draw()},
+  saveRound(){const c=checkRound();if(!c)return;
+    const save=()=>{const n=copy(S),s={},v=calc();S.players.forEach(p=>{const e=draft.s[p.id];s[p.id]={v:v[p.id]};for(const k in e)s[p.id][k]=+e[k]||0;if(gid==='ligretto')delete s[p.id].v});
+      const r=draft.id&&n.rounds.find(r=>r.id===draft.id);if(r){Object.assign(r.s,s);r.d=copy(draft.d)}else n.rounds.push({id:uid(),s,d:copy(draft.d)});
       commit(n,'Round saved');go('board')};
-    if(S.players.every(p=>+draft.s[p.id].l>0))ask('Nobody emptied their pile?','That happens only if the round got stuck. Otherwise, check the cards left.','Save anyway',save);else save()},
+    if(c===true)save();else ask(c[0],c[1],'Save anyway',save)},
   del(){const n=copy(S);n.rounds=n.rounds.filter(r=>r.id!==draft.id);commit(n,'Round deleted');go('board')},
   rematch(){const n=copy(S);archive(n);n.extra=0;n.rounds=[];n.on=false;commit(n,'Ready for a new game');go('setup')},
-  game(b){if(b.dataset.g===gid)return;gid=b.dataset.g;G=GAMES[gid];KEY=G.key;try{localStorage.setItem('score-game',gid)}catch{}prev=null;$('toast').hidden=true;S=load()||blank();go(S.on?'board':'setup')},
+  list(){view='games';draw(true)},
+  game(b){const k=b.dataset.g;if(k===gid){view=form?'setup':S.on?'board':'setup';if(view==='board')form=null;return draw(true)}
+    const from=S.players;gid=k;G=GAMES[gid];KEY=G.key;try{localStorage.setItem('score-game',gid)}catch{}prev=null;$('toast').hidden=true;S=load();
+    if(!S){S=blank();if(from.some(p=>p.name)){const q=copy(from).slice(0,G.max||12).map(p=>({...p,id:uid()}));while(q.length<(G.min||2))q.push({id:uid(),name:'',c:COL.findIndex((_,i)=>!q.some(p=>p.c===i))});S.players=q}}
+    go(S.on?'board':'setup')},
   tap(b){const n=copy(S);n.rounds.push({id:uid(),s:{[b.dataset.p]:{m:1,l:0}}});const had=result();commit(n);$('toast').hidden=true;draw(!had&&!!result());$('t-'+b.dataset.p)?.focus({preventScroll:true})},
   limit(b){form.limit=+b.dataset.n;err='';draw()},
   extra(){const n=copy(S);n.extra=(n.extra||0)+1;commit(n);draw(true)},
@@ -223,25 +318,27 @@ const act={
   miss(){act.ev({p:runs().cur.id});if(runs().over)scrollTo(0,0)},
   who(b){if(!runs().n&&runs().cur.id!==b.dataset.p)act.ev({p:b.dataset.p,pick:1})},
   untap(){const n=copy(S);n.rounds.pop();commit(n);draw()},
-  end(){if(G.tap&&streak()){const {turns}=runs(),R=ranked(),t=S.players.map(p=>turns[p.id]||0),w=R[0].t>R[1].t;
+  end(){if(!G.tap&&!S.target){const R=ranked(),w=R[0].t!==R[1].t;return ask('End this game?',!S.rounds.length?'No rounds yet. Player names stay.':w?`${R[0].name} wins with ${fmt(R[0].t)} points.`:`It is a draw at ${fmt(R[0].t)}, so nobody wins.`,'End game',act.rematch)}
+    if(G.tap&&streak()){const {turns}=runs(),R=ranked(),t=S.players.map(p=>turns[p.id]||0),w=R[0].t>R[1].t;
       return ask('End this game?',(!R[0].t?'No results yet. Player names stay.':w?`${R[0].name} wins with ${R[0].t} in a row.`:`It is a draw at ${R[0].t} in a row, so nobody wins.`)+(R[0].t&&Math.min(...t)!==Math.max(...t)?' Not everyone has had the same number of turns.':''),'End game',act.rematch)}
     if(G.tap){const R=ranked(),w=R[0].t>R[1].t;return ask('End this game?',!S.rounds.length?'No points yet. Player names stay.':w?`${R[0].name} wins ${R[0].t}–${R[1].t}.`:`It is a draw at ${R[0].t}, so nobody wins.`,'End game',act.rematch)}
-    ask('End this game?',result()?'The result is kept under Games won.':'The rounds are cleared. Player names stay.','End game',act.rematch)},
+    ask('End this game?',G.wins&&result()?'The result is kept under Games won.':'The rounds are cleared. Player names stay.','End game',act.rematch)},
   undo(){if(!prev)return;const n=prev;prev=null;S=Object.assign(copy(n),{at:Math.max(Date.now(),S.at+1)});store();$('toast').hidden=true;go(S.on?'board':'setup')}
 };
-const show=id=>$('v-'+id).textContent=plus(val(draft.s[id]));
+const show=()=>{err='';$('err').textContent='';const v=calc();for(const id in v){const e=$('v-'+id);if(e)e.textContent=v[id]==null?'–':plus(v[id])}const o=$('out');if(o)o.textContent=status()};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-a]');if(b)act[b.dataset.a](b);const d=e.target.closest('dialog button');if(d)$('dlg').close(d.value)});
 $('menu').onclick=()=>{openSetup();err='';draw(true)};
 app.addEventListener('input',e=>{const t=e.target,d=t.dataset;
   if(d.p!=null)form.players[d.p].name=t.value;
   else if(t.id==='target'||t.id==='limit'){t.value=t.value.replace(/\D/g,'');form[t.id]=t.value;app.querySelectorAll(`[data-a=${t.id}]`).forEach(b=>b.setAttribute('aria-pressed',+b.dataset.n===+t.value))}
-  else if(d.e){t.value=t.value.replace(/\D/g,'');draft.s[d.e][d.k]=t.value===''?'':+t.value;show(d.e)}});
-app.addEventListener('focusin',e=>{if(e.target.dataset.e)e.target.select()});
+  else if(t.id==='title')form.title=t.value;
+  else if(d.e){t.value=t.value.replace(d.k==='x'?/(?!^-)\D/g:/\D/g,'');draft.s[d.e][d.k]=t.value===''||t.value==='-'?'':+t.value;show()}});
+app.addEventListener('focusin',e=>{if(e.target.dataset.e&&e.target.value!=='-')e.target.select()});
 app.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.tagName==='INPUT'){const a=[...app.querySelectorAll('input')],n=a[a.indexOf(e.target)+1];n?n.focus():e.target.blur()}});
 
 // Restore a half-entered round or setup if iOS reloads the page.
 let d=null;try{d=JSON.parse(sessionStorage.getItem(KEY))}catch{}
-if(d&&d.view){view=d.view;draft=d.draft;form=d.form;if(view==='round'&&!(S.on&&draft&&S.players.every(p=>draft.s[p.id]))||view==='board'&&!S.on)view=S.on?'board':'setup'}
+if(d&&d.view){view=d.view;draft=d.draft;form=d.form;if(view==='round'&&!(S.on&&draft&&draft.d&&S.players.every(p=>draft.s[p.id]))||view==='board'&&!S.on)view=S.on?'board':'setup'}
 draw();
 addEventListener('pagehide',keep);document.addEventListener('visibilitychange',()=>document.hidden&&keep());
 navigator.storage?.persist?.().catch(()=>{});
