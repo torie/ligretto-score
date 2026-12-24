@@ -28,7 +28,7 @@ input{height:48px;width:100%;border:2px solid var(--line);border-radius:12px;bac
 #games{display:flex;flex:1;gap:4px}#games button{font:400 20px/1 "Lilita One",Figtree,sans-serif;background:none;color:var(--dim);padding:0 12px}#games [aria-pressed=true]{background:var(--ink);color:var(--bg)}#games[hidden]{display:none}
 .taps{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
 .taps button{background:var(--c);color:#17131f;border-radius:18px;padding:16px 10px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;gap:8px;min-height:max(260px,46dvh);user-select:none;-webkit-user-select:none}
-.taps.more button{min-height:150px;padding:12px 10px}.taps button:active{filter:brightness(.88)}.taps button:last-child:nth-child(odd){grid-column:1/-1}
+.taps.more button{min-height:max(112px,min(170px,calc((100dvh - 300px)/3)));padding:10px 14px;display:grid;grid-template-columns:minmax(0,1fr) auto;align-content:space-between;align-items:center;text-align:left}.taps.more b{grid-column:1/-1;font-size:18px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.taps button:active{filter:brightness(.88)}.taps button:last-child:nth-child(odd){grid-column:1/-1}
 .taps b{font-size:20px;line-height:1.2;overflow-wrap:anywhere;max-width:100%}.taps .n{font-size:88px}.taps.more .n{font-size:52px}
 .taps em{font-style:normal;font-weight:700;background:#17131f;color:#fff;border-radius:99px;padding:8px 16px}
 .row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
@@ -117,7 +117,7 @@ function tapBoard(){
   const R=ranked(),res=result(),n=S.rounds.length,lead=R[0].t>R[1].t;
   return `${res?`<div class="win"><h2>${esc(res.top[0].name)} wins</h2><p>First to ${S.target} points</p></div>`
    :`<h2>${!n?'Who gets the point?':lead?esc(R[0].name)+' leads':'All square'}</h2><p>Tap a player for each right answer.${S.target?' First to '+S.target+' wins.':''}</p>`}
-  <div class="taps ${S.players.length>2?'more':''}">${S.players.map((p,i)=>`<button id="t-${p.id}" data-a="tap" data-p="${p.id}" style="--c:${COL[p.c]}" aria-label="One point to ${esc(nm(p,i))}, now ${total(p)}"><b>${esc(nm(p,i))}</b><span class="n">${total(p)}</span><em>+1 point</em></button>`).join('')}</div>
+  <div class="taps ${S.players.length>2?'more':''}">${S.players.map((p,i)=>`<button id="t-${p.id}" data-a="tap" data-p="${p.id}" style="--c:${COL[p.c]}" aria-label="One point to ${esc(nm(p,i))}, now ${total(p)}"><b>${esc(nm(p,i))}</b><span class="n">${total(p)}</span><em>+1${S.players.length>2?'':' point'}</em></button>`).join('')}</div>
   <div class="bar">${n?'<button data-a="untap">Undo last point</button>':''}<button class="go" data-a="${res?'rematch':'end'}">${res?'New game':'End game'}</button></div>`}
 
 function board(){
