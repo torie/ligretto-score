@@ -33,6 +33,9 @@ input{height:48px;width:100%;border:2px solid var(--line);border-radius:12px;bac
 .taps em{font-style:normal;font-weight:700;background:#17131f;color:#fff;border-radius:99px;padding:8px 16px}
 .row{display:flex;gap:8px;align-items:center;margin-bottom:8px}
 .sw{width:32px;height:44px;border-radius:7px;flex:none}
+.row .sw{width:44px;height:48px;padding:0;border-radius:10px;color:#17131f;display:grid;place-items:center}.row .sw svg{width:18px}
+.pal{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;background:var(--soft);border-radius:14px;padding:10px;margin:0 0 12px}
+.pal button{padding:0;height:48px;border-radius:10px;background:var(--c);color:#17131f;font-size:15px;font-weight:700}.pal [aria-pressed=true]{box-shadow:0 0 0 3px var(--soft),0 0 0 6px var(--ink)}
 .x{width:44px;padding:0;flex:none;font-size:20px}
 .chips{display:flex;gap:8px;flex-wrap:wrap}.chips button{min-width:60px}.chips [aria-pressed=true]{background:var(--ink);color:var(--bg)}.chips input{width:110px;height:44px}
 .err{color:var(--warn);font-weight:600;min-height:1.45em;margin:8px 0 0}
@@ -68,6 +71,7 @@ dialog{border:0;border-radius:18px;background:var(--bg);color:var(--ink);padding
 <script>
 {
 const COL=['#ff6a5a','#ffd02e','#55adff','#4ed07e','#ff9a3d','#c08bff','#ff8cc3','#3fd3cf','#b9dd3a','#d9ab7c','#9fb0ff','#b8b4c0'];
+const CN=['Red','Yellow','Blue','Green','Orange','Purple','Pink','Turquoise','Lime','Brown','Periwinkle','Grey'];
 // tap: one point per tap. targets: presets, where 0 means no limit.
 const GAMES={
   ligretto:{name:'Ligretto',key:'ligretto-v1',target:99,targets:[50,99,150]},
@@ -81,7 +85,7 @@ const uid=()=>Math.random().toString(36).slice(2,9),copy=o=>JSON.parse(JSON.stri
 const fmt=n=>n<0?'\u2212'+-n:''+n,plus=n=>n>0?'+'+n:fmt(n);
 const blank=()=>({at:0,on:false,target:G.target,players:[0,1].map(c=>({id:uid(),name:'',c})),rounds:[],log:[]});
 const load=()=>{try{const s=JSON.parse(localStorage.getItem(KEY));return s&&s.players?s:null}catch{return null}};
-let S=load()||blank(),view=S.on?'board':'setup',draft=null,form=null,prev=null,tt,err='';
+let S=load()||blank(),view=S.on?'board':'setup',draft=null,form=null,prev=null,tt,err='',pick=null;
 
 const pts=e=>e?e.m-2*e.l:null;
 const total=p=>S.rounds.reduce((t,r)=>t+(pts(r.s[p.id])??0),0);
@@ -104,7 +108,8 @@ function setup(){
   S.log.forEach(g=>g.win.forEach(w=>wins[w]=(wins[w]||0)+1));const w=Object.entries(wins).sort((a,b)=>b[1]-a[1]);
   return `<h2>${S.on?'Players and target':'Who is playing?'}</h2>
   <p>${S.on?'Scores stay as they are. New players start at 0.':'2 to 12 players.'}</p>
-  ${F.players.map((p,i)=>`<div class="row"><span class="sw" style="background:${COL[p.c]}"></span><input id="p-${p.id}" data-p="${i}" value="${esc(p.name)}" placeholder="Player ${i+1}" aria-label="Name of player ${i+1}" maxlength="24" autocomplete="off" autocapitalize="words" enterkeyhint="next">${F.players.length>2?`<button class="x" data-a="rm" data-i="${i}" aria-label="Remove ${esc(nm(p,i))}">×</button>`:''}</div>`).join('')}
+  ${F.players.map((p,i)=>`<div class="row"><button class="sw" id="c-${p.id}" data-a="pick" data-id="${p.id}" style="background:${COL[p.c]}" aria-expanded="${pick===p.id}" aria-label="Colour of ${esc(nm(p,i))}: ${CN[p.c]}. Change"><svg viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${pick===p.id?'M4 11l5-5 5 5':'M4 7l5 5 5-5'}"/></svg></button><input id="p-${p.id}" data-p="${i}" value="${esc(p.name)}" placeholder="Player ${i+1}" aria-label="Name of player ${i+1}" maxlength="24" autocomplete="off" autocapitalize="words" enterkeyhint="next">${F.players.length>2?`<button class="x" data-a="rm" data-i="${i}" aria-label="Remove ${esc(nm(p,i))}">×</button>`:''}</div>${pick===p.id?`<div class="pal" role="group" aria-label="Colour for ${esc(nm(p,i))}">${COL.map((c,k)=>{const o=F.players.findIndex(q=>q.c===k&&q!==p);return `<button data-a="colour" data-c="${k}" style="--c:${c}" aria-pressed="${p.c===k}" aria-label="${CN[k]}${o<0?'':', used by '+esc(nm(F.players[o],o))+', swap'}">${o<0?'':esc([...nm(F.players[o],o)][0].toUpperCase())}</button>`}).join('')}</div>`:''}`).join('')}
+  ${pick&&F.players.some(p=>p.id===pick)?'<p>A letter marks a colour in use. Choose it to swap.</p>':''}
   ${F.players.length<12?'<button data-a="add">Add player</button>':''}
   <h3 id="tl">Points to win</h3><div class="chips" role="group" aria-labelledby="tl">${G.targets.map(n=>`<button data-a="target" data-n="${n}" aria-pressed="${F.target==n}">${n||'No limit'}</button>`).join('')}
   <input id="target" type="text" inputmode="numeric" maxlength="4" value="${F.target==0?'':esc(F.target)}" placeholder="Other" aria-label="Custom target"></div>
@@ -141,7 +146,7 @@ function round(){
 
 function draw(top){$('games').hidden=view==='round';$('games').innerHTML=Object.entries(GAMES).map(([k,g])=>`<button data-a="game" data-g="${k}" aria-pressed="${k===gid}">${g.name}</button>`).join('');$('menu').hidden=view!=='board';app.innerHTML=view==='setup'?setup():view==='round'?round():board();if(top)scrollTo(0,0)}
 function fail(m,id){err=m;$('err').textContent=m;const e=id&&$(id);if(e){e.focus();e.scrollIntoView({block:'center'})}}
-function go(v){view=v;err='';draft=null;form=null;draw(true)}
+function go(v){view=v;pick=null;err='';draft=null;form=null;draw(true)}
 
 function checkSetup(){
   const t=+form.target,seen={};
@@ -152,6 +157,8 @@ function archive(n){const r=result()||(G.tap&&S.rounds.length?(x=>({t:x[0].t,top
 
 const act={
   add(){const used=form.players.map(p=>p.c),p={id:uid(),name:'',c:COL.findIndex((_,i)=>!used.includes(i))};form.players.push(p);draw();$('p-'+p.id).focus()},
+  pick(b){pick=pick===b.dataset.id?null:b.dataset.id;draw();$('c-'+b.dataset.id).focus({preventScroll:true})},
+  colour(b){const p=form.players.find(p=>p.id===pick),k=+b.dataset.c,o=form.players.find(q=>q.c===k&&q!==p),id=pick;if(o)o.c=p.c;p.c=k;pick=null;draw();$('c-'+id).focus({preventScroll:true})},
   rm(b){form.players.splice(+b.dataset.i,1);draw()},
   target(b){form.target=+b.dataset.n;err='';draw()},
   start(){if(!checkSetup())return;const n=copy(S);Object.assign(n,copy(form),{on:true,rounds:[]});commit(n);go('board')},
