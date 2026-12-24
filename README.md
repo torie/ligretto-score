@@ -1,4 +1,4 @@
-# Ligretto score keeper
+# Poeng
 
 A score keeper for Ligretto, Omvendt Spillet, Amerikaner, Casino and other card games. It runs in the browser, works offline, and keeps scores on the device.
 
@@ -51,4 +51,4 @@ There is no build step. GitHub Pages serves the files from the root of `main`.
 
 Fonts: Lilita One and Figtree, SIL Open Font License 1.1.
 
-This is an unofficial fan project. It has no connection to the publisher of Ligretto.
+This is an unofficial fan project. It has no connection to the publishers of the games.
